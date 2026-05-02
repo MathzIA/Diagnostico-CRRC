@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRRC CDD6A1 — Diagnóstico Técnico</title>
+<style>
+:root{--bg:#0a0e14;--s1:#111820;--s2:#161f2a;--s3:#1e2a38;--bd:#253040;--bd2:#344558;--tx:#d4e0ec;--tm:#7a9bb8;--td:#3a5570;--acc:#e8a020;--acc-d:#2a1d00;--acc-t:#f5c060;--ok:#1a9e50;--ok-d:#051a0e;--ok-t:#4ddb8a;--err:#c0322a;--err-d:#1e0400;--err-t:#ff7060;--inf:#1860c0;--inf-d:#040f28;--inf-t:#60a8ff;--warn:#9a6000;--warn-d:#1a1000;--warn-t:#f0b030;--r:8px;--rl:14px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;font-size:15px;}
+.bar{height:56px;background:var(--s1);border-bottom:1px solid var(--bd);display:flex;align-items:center;padding:0 20px;gap:14px;position:sticky;top:0;z-index:200;}
+.bar-logo{display:flex;align-items:center;gap:10px;color:var(--acc-t);font-weight:700;font-size:17px;letter-spacing:-.3px;}
+.bar-sub{font-size:11px;color:var(--tm);font-weight:400;}
+.bar-pill{margin-left:auto;background:var(--ok-d);color:var(--ok-t);border:1px solid var(--ok);font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600;}
+.bar-btn{display:none;background:var(--s2);border:1px solid var(--bd);color:var(--tm);padding:6px 14px;border-radius:var(--r);cursor:pointer;font-size:13px;transition:.12s;}
+.bar-btn:hover{border-color:var(--bd2);color:var(--tx);}
+.bar-btn.vis{display:block;}
+.tabs{display:flex;background:var(--s1);border-bottom:1px solid var(--bd);padding:0 20px;gap:2px;}
+.tab{padding:12px 18px;font-size:13px;font-weight:500;color:var(--tm);cursor:pointer;border-bottom:2px solid transparent;transition:.12s;user-select:none;}
+.tab:hover{color:var(--tx);}
+.tab.on{color:var(--acc-t);border-bottom-color:var(--acc);}
+.wrap{display:flex;min-height:calc(100vh - 97px);}
+.side{width:250px;background:var(--s1);border-right:1px solid var(--bd);padding:16px 0;flex-shrink:0;overflow-y:auto;}
+.main{flex:1;padding:28px 36px;overflow-y:auto;}
+.side-lbl{font-size:10px;font-weight:700;color:var(--td);letter-spacing:1.2px;text-transform:uppercase;padding:0 16px 8px;}
+.sys-btn{width:100%;text-align:left;background:none;border:none;padding:10px 16px;cursor:pointer;display:flex;align-items:center;gap:10px;color:var(--tm);font-size:14px;transition:.12s;border-left:3px solid transparent;}
+.sys-btn:hover{background:var(--s2);color:var(--tx);}
+.sys-btn.on{background:var(--s2);color:var(--acc-t);border-left-color:var(--acc);font-weight:600;}
+.sys-ic{width:30px;height:30px;border-radius:7px;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.side-sep{height:1px;background:var(--bd);margin:10px 16px;}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:var(--rl);padding:22px;margin-bottom:18px;}
+.card-h{font-size:15px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.card-h small{color:var(--tm);font-weight:400;font-size:12px;}
+.sys-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px;}
+.sys-card{background:var(--s2);border:1px solid var(--bd);border-radius:var(--rl);padding:18px;text-align:center;cursor:pointer;transition:.14s;display:flex;flex-direction:column;align-items:center;gap:8px;}
+.sys-card:hover{border-color:var(--acc);background:var(--acc-d);transform:translateY(-2px);}
+.sys-card .ic{font-size:26px;}
+.sys-card .nm{font-size:13px;font-weight:600;color:var(--tx);}
+.sys-card .ct{font-size:11px;color:var(--tm);}
+.sym-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:8px;}
+.sym-btn{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);padding:13px 15px;text-align:left;cursor:pointer;color:var(--tx);font-size:13px;line-height:1.5;transition:.14s;display:flex;align-items:flex-start;gap:10px;}
+.sym-btn:hover{border-color:var(--acc);background:var(--acc-d);color:var(--acc-t);}
+.sym-dot{width:7px;height:7px;border-radius:50%;background:var(--acc);flex-shrink:0;margin-top:5px;}
+.bc{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--tm);margin-bottom:20px;flex-wrap:wrap;}
+.bc a{color:var(--inf-t);cursor:pointer;}
+.bc a:hover{text-decoration:underline;}
+.bc span{color:var(--td);}
+.pbar{height:3px;background:var(--bd);border-radius:2px;margin-bottom:22px;}
+.pfill{height:100%;background:var(--acc);border-radius:2px;transition:width .3s;}
+.diag-step{background:var(--s1);border:1px solid var(--bd);border-radius:var(--rl);padding:22px;margin-bottom:14px;animation:fi .22s ease;}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.step-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.step-n{width:28px;height:28px;background:var(--acc-d);border:1px solid var(--acc);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--acc-t);flex-shrink:0;}
+.step-lbl{font-size:10px;color:var(--td);text-transform:uppercase;letter-spacing:.8px;}
+.step-q{font-size:16px;color:var(--tx);line-height:1.65;margin-bottom:18px;}
+.step-acts{display:flex;gap:9px;flex-wrap:wrap;}
+.btn-y{background:var(--ok-d);border:1px solid var(--ok);color:var(--ok-t);padding:10px 22px;border-radius:var(--r);cursor:pointer;font-size:14px;font-weight:600;transition:.14s;min-width:95px;}
+.btn-y:hover{background:var(--ok);color:#fff;}
+.btn-n{background:var(--err-d);border:1px solid var(--err);color:var(--err-t);padding:10px 22px;border-radius:var(--r);cursor:pointer;font-size:14px;font-weight:600;transition:.14s;min-width:95px;}
+.btn-n:hover{background:var(--err);color:#fff;}
+.btn-o{background:var(--s3);border:1px solid var(--bd2);color:var(--tx);padding:10px 18px;border-radius:var(--r);cursor:pointer;font-size:13px;transition:.14s;}
+.btn-o:hover{border-color:var(--acc);color:var(--acc-t);background:var(--acc-d);}
+.ans-row{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);padding:9px 14px;margin-bottom:6px;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--tm);opacity:.75;}
+.ans-v{margin-left:auto;font-weight:700;font-size:11px;}
+.ans-y{color:var(--ok-t);}
+.ans-n{color:var(--err-t);}
+.ans-o{color:var(--inf-t);}
+.res-main{background:var(--s1);border:1px solid var(--bd2);border-top:3px solid var(--acc);border-radius:var(--rl);padding:24px;margin-bottom:16px;animation:fi .3s ease;}
+.res-title{font-size:20px;font-weight:700;color:var(--acc-t);margin-bottom:5px;}
+.res-sub{font-size:13px;color:var(--tm);margin-bottom:18px;}
+.meta-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;}
+.meta-chip{display:flex;align-items:center;gap:6px;background:var(--s3);border:1px solid var(--bd);border-radius:6px;padding:5px 11px;font-size:12px;color:var(--tm);}
+.meta-chip strong{color:var(--tx);}
+.sec-lbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--tm);margin-bottom:10px;}
+.steps-list{display:flex;flex-direction:column;gap:7px;}
+.st-item{display:flex;align-items:flex-start;gap:11px;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);padding:11px;}
+.st-n{width:22px;height:22px;background:var(--s3);border:1px solid var(--bd2);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--tm);flex-shrink:0;margin-top:1px;}
+.tag-list{display:flex;flex-wrap:wrap;gap:5px;}
+.tag{background:var(--s3);border:1px solid var(--bd);border-radius:20px;padding:4px 11px;font-size:12px;color:var(--tm);}
+.risk-item{display:flex;align-items:flex-start;gap:9px;background:var(--err-d);border:1px solid var(--err);border-radius:var(--r);padding:9px 13px;margin-bottom:5px;}
+.risk-ic{color:var(--err-t);font-size:15px;flex-shrink:0;margin-top:1px;}
+.risk-tx{font-size:13px;color:var(--tx);line-height:1.55;}
+.loto{display:inline-flex;align-items:center;gap:6px;background:var(--warn-d);border:1px solid var(--warn-t);color:var(--warn-t);border-radius:6px;padding:7px 13px;font-size:13px;font-weight:600;margin-bottom:14px;}
+/* ── BUSCADOR ── */
+.search-wrap{position:relative;margin-bottom:18px;}
+.search-inp{width:100%;background:var(--s2);border:1.5px solid var(--bd);border-radius:var(--r);padding:12px 48px 12px 16px;font-size:15px;color:var(--tx);outline:none;transition:.14s;}
+.search-inp:focus{border-color:var(--acc);}
+.search-inp::placeholder{color:var(--tm);}
+.search-ico{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--tm);font-size:18px;pointer-events:none;}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
+.filt-btn{background:var(--s2);border:1px solid var(--bd);border-radius:20px;padding:5px 13px;font-size:12px;color:var(--tm);cursor:pointer;transition:.12s;}
+.filt-btn:hover{border-color:var(--acc-t);color:var(--acc-t);}
+.filt-btn.on{background:var(--acc-d);border-color:var(--acc);color:var(--acc-t);font-weight:600;}
+.ftable{width:100%;border-collapse:collapse;}
+.ftable th{background:var(--s3);color:var(--tm);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;padding:9px 12px;text-align:left;border-bottom:1px solid var(--bd);}
+.ftable td{padding:10px 12px;border-bottom:1px solid var(--bd);font-size:13px;vertical-align:top;}
+.ftable tr:hover>td{background:var(--s2);}
+.fcode{font-family:monospace;font-size:12px;background:var(--s3);border:1px solid var(--bd);border-radius:5px;padding:2px 7px;color:var(--acc-t);white-space:nowrap;}
+.fsrc{font-size:11px;border-radius:20px;padding:3px 9px;border:1px solid;display:inline-block;}
+.fsrc-lsc{background:var(--inf-d);color:var(--inf-t);border-color:var(--inf);}
+.fsrc-mtu{background:var(--ok-d);color:var(--ok-t);border-color:var(--ok);}
+.fsrc-ccb{background:var(--warn-d);color:var(--warn-t);border-color:var(--warn);}
+.fsrc-frn{background:var(--err-d);color:var(--err-t);border-color:var(--err);}
+.fsev-r{background:var(--err-d);color:var(--err-t);border:1px solid var(--err);border-radius:20px;padding:2px 8px;font-size:11px;font-weight:700;}
+.fsev-a{background:var(--warn-d);color:var(--warn-t);border:1px solid var(--warn);border-radius:20px;padding:2px 8px;font-size:11px;font-weight:700;}
+.fsev-v{background:var(--ok-d);color:var(--ok-t);border:1px solid var(--ok);border-radius:20px;padding:2px 8px;font-size:11px;font-weight:700;}
+.expand-btn{background:none;border:1px solid var(--bd);border-radius:6px;padding:4px 10px;font-size:11px;color:var(--tm);cursor:pointer;transition:.12s;white-space:nowrap;}
+.expand-btn:hover,.expand-btn.open{border-color:var(--acc);color:var(--acc-t);background:var(--acc-d);}
+.fexp-tr{display:none;}
+.fexp-tr.open{display:table-row;}
+.fexp-td{background:var(--s2);border-bottom:2px solid var(--acc);padding:14px 16px;}
+.sol-step{display:flex;gap:10px;align-items:flex-start;margin-bottom:7px;font-size:13px;line-height:1.55;}
+.sol-n{width:20px;height:20px;border-radius:50%;background:var(--acc-d);border:1px solid var(--acc);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--acc-t);flex-shrink:0;}
+.no-res{text-align:center;padding:40px;color:var(--tm);font-size:14px;}
+.stats-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px;}
+.stat-c{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);padding:12px 16px;display:flex;flex-direction:column;gap:3px;min-width:90px;}
+.stat-n{font-size:22px;font-weight:700;color:var(--acc-t);}
+.stat-l{font-size:11px;color:var(--tm);}
+.pag-row{display:flex;align-items:center;gap:8px;margin-top:14px;justify-content:center;}
+.pag-btn{background:var(--s2);border:1px solid var(--bd);border-radius:var(--r);padding:6px 14px;font-size:13px;color:var(--tm);cursor:pointer;transition:.12s;}
+.pag-btn:hover:not(:disabled){border-color:var(--acc);color:var(--acc-t);}
+.pag-btn:disabled{opacity:.35;cursor:not-allowed;}
+.pag-info{font-size:12px;color:var(--tm);}
+.warn-box{background:var(--warn-d);border:1px solid var(--warn-t);border-radius:var(--r);padding:12px 16px;margin-bottom:18px;font-size:13px;color:var(--warn-t);display:flex;gap:8px;}
+@media(max-width:720px){.side{display:none;}.main{padding:16px;}.sym-grid{grid-template-columns:1fr 1fr;}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="bar-logo">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+      <rect x="2" y="5" width="20" height="11" rx="2" stroke="#f5c060" stroke-width="1.4"/>
+      <rect x="5" y="16" width="3" height="3" fill="#f5c060"/>
+      <rect x="16" y="16" width="3" height="3" fill="#f5c060"/>
+      <circle cx="6.5" cy="20" r="1.8" stroke="#f5c060" stroke-width="1.2" fill="none"/>
+      <circle cx="17.5" cy="20" r="1.8" stroke="#f5c060" stroke-width="1.2" fill="none"/>
+      <rect x="6" y="7.5" width="12" height="5" rx="1" stroke="#f5c060" stroke-width="1"/>
+    </svg>
+    <div><div>CRRC CDD6A1</div><div class="bar-sub">Belgrano Cargas — Sistema de Diagnóstico v2.0</div><div class="bar-sub" style="color:var(--inf-t);font-weight:600;letter-spacing:0.5px;">M. F. Sanchez</div></div>
+  </div>
+  <button class="bar-btn" id="btn-back" onclick="goBack()">↩ Volver</button>
+  <div class="bar-pill">● OFFLINE</div>
+</div>
+<div class="tabs">
+  <div class="tab on" id="tab-diag" onclick="switchTab('diag')">🔍 Diagnóstico por Síntomas</div>
+  <div class="tab" id="tab-cod" onclick="switchTab('cod')">📋 Tabla de Fallas / Códigos</div>
+</div>
+<div class="wrap">
+  <nav class="side" id="sidebar">
+    <div class="side-lbl">Sistemas</div>
+    <button class="sys-btn" id="sb-motor" onclick="selSys('motor')"><div class="sys-ic">🔧</div>Motor Diesel</button>
+    <button class="sys-btn" id="sb-electrico" onclick="selSys('electrico')"><div class="sys-ic">⚡</div>Sistema Eléctrico</button>
+    <button class="sys-btn" id="sb-freno" onclick="selSys('freno')"><div class="sys-ic">🛑</div>Sistema de Freno</button>
+    <button class="sys-btn" id="sb-traccion" onclick="selSys('traccion')"><div class="sys-ic">⚙️</div>Tracción / Bogies</button>
+    <button class="sys-btn" id="sb-auxiliares" onclick="selSys('auxiliares')"><div class="sys-ic">🌡️</div>Auxiliares</button>
+    <div class="side-sep"></div>
+    <div class="side-lbl">Estado</div>
+    <div style="padding:0 16px;font-size:12px;color:var(--tm);line-height:1.8;" id="sb-status">Seleccione un sistema.</div>
+  </nav>
+  <main class="main" id="main"></main>
+</div>
+<script>
+const SISTEMAS={motor:{nm:"Motor Diesel MTU V2022",ic:"🔧"},electrico:{nm:"Sistema Eléctrico / LSC32",ic:"⚡"},freno:{nm:"Sistema de Freno CCBII",ic:"🛑"},traccion:{nm:"Tracción / Bogies",ic:"⚙️"},auxiliares:{nm:"Sistemas Auxiliares",ic:"🌡️"}};
+
+const FALLAS=[
+  {id:"M001",sis:"motor",sint:"Motor no arranca",desc:"Motor diesel no enciende al intentar arranque desde cabina."},
+  {id:"M002",sis:"motor",sint:"Baja presión de aceite",desc:"Alarma de baja presión en LSC32 o apagado automático por protección."},
+  {id:"M003",sis:"motor",sint:"Humo excesivo (negro o blanco)",desc:"Emisión visible de humo por el escape del motor."},
+  {id:"M004",sis:"motor",sint:"Sobretemperatura de refrigeración",desc:"Temperatura del refrigerante supera el límite y activa alarma o apagado."},
+  {id:"M005",sis:"motor",sint:"Motor se apaga solo en marcha",desc:"El motor diesel se detiene inesperadamente durante la operación."},
+  {id:"M006",sis:"motor",sint:"Velocidad de motor inestable / hunting",desc:"RPM oscilan sin estabilizarse, especialmente en ralentí."},
+  {id:"M007",sis:"motor",sint:"Falla de inyector indicada en pantalla",desc:"LSC32 muestra código de falla de inyector (cilindros A1-B8)."},
+  {id:"E001",sis:"electrico",sint:"Pérdida de potencia de tracción",desc:"La locomotora pierde tractive effort parcial o total."},
+  {id:"E002",sis:"electrico",sint:"Código de falla en pantalla LSC32",desc:"El LSC32 muestra un código activo en la pantalla IDU."},
+  {id:"E003",sis:"electrico",sint:"Motor de tracción con falla",desc:"Uno o más motores de tracción no responden correctamente."},
+  {id:"E004",sis:"electrico",sint:"Batería baja / alarma código 035",desc:"Tensión de baterías ≤ 88V CC. LSC32 muestra código 035."},
+  {id:"E005",sis:"electrico",sint:"Generador auxiliar sin tensión",desc:"Sin tensión del generador auxiliar. Código 033 o 038."},
+  {id:"E006",sis:"electrico",sint:"Contactor no cierra o no abre",desc:"Contactor principal de MT o de freno con falla de mando."},
+  {id:"E007",sis:"electrico",sint:"Alarma de incendio activada (código 094)",desc:"Sensor de incendio en gabinetes activado."},
+  {id:"E008",sis:"electrico",sint:"Falla en compresor — contactor (066-069)",desc:"Contactor de compresor 1 o 2 con falla detectada por LSC32."},
+  {id:"F001",sis:"freno",sint:"Freno no aplica / respuesta lenta",desc:"Sistema CCBII no aplica correctamente o respuesta lenta."},
+  {id:"F002",sis:"freno",sint:"Compresor KB no mantiene presión",desc:"Compresor KB SL20 no alcanza la presión de trabajo."},
+  {id:"F003",sis:"freno",sint:"Autoprueba CCBII con falla",desc:"La autoprueba del sistema CCBII detecta fallos (códigos 1102-1600)."},
+  {id:"F004",sis:"freno",sint:"Bocina o arenero no funciona",desc:"La bocina no emite sonido o el arenero no deposita arena."},
+  {id:"F005",sis:"freno",sint:"Falla ERCP / IPM en pantalla de freno",desc:"Pantalla de freno muestra código 001, 002, 003 o 004."},
+  {id:"F006",sis:"freno",sint:"Falla BPCP en pantalla de freno",desc:"Pantalla de freno muestra código 010, 014, 016 o 017."},
+  {id:"F007",sis:"freno",sint:"Falla módulo 13CP / 16CP / 20CP",desc:"Pantalla de freno muestra código de falla en módulo de control."},
+  {id:"F008",sis:"freno",sint:"Pérdida de aire audible",desc:"Se escucha pérdida de aire en mangueras, válvulas o cañerías."},
+  {id:"T001",sis:"traccion",sint:"Vibración excesiva en bogie",desc:"Vibración anormal o golpes provenientes de los bogies."},
+  {id:"T002",sis:"traccion",sint:"Problema en el enganche",desc:"El enganche tipo 100 no conecta o se desacopla inesperadamente."},
+  {id:"T003",sis:"traccion",sint:"Falla en sensor de velocidad (código 117)",desc:"LSC32 muestra código 117 o lectura de velocidad incorrecta."},
+  {id:"T004",sis:"traccion",sint:"Alta temperatura en motor de tracción",desc:"Código 070-073 — motor de tracción con temperatura excesiva."},
+  {id:"T005",sis:"traccion",sint:"Sobrevelocidad / alarma código 080-081",desc:"LSC32 indica velocidad > 81 km/h o falla de sobrevelocidad."},
+  {id:"A001",sis:"auxiliares",sint:"Aire acondicionado sin frío",desc:"Sistema de climatización de cabina no enfría o no enciende."},
+  {id:"A002",sis:"auxiliares",sint:"Luces auxiliares sin funcionamiento",desc:"Faros, luces de cabina o luces de máquina no funcionan."},
+  {id:"A003",sis:"auxiliares",sint:"Registrador de eventos con error",desc:"MIOS / NRE no graba o muestra error de conexión."},
+  {id:"A004",sis:"auxiliares",sint:"Falla UPA / ACU (inversor auxiliar)",desc:"Código 104 o 161-192 — falla en gabinete convertidor UPA."},
+  {id:"A005",sis:"auxiliares",sint:"Alarma puerta de gabinete abierta (095)",desc:"Código 095 — puerta de gabinete eléctrico abierta con locomotora en movimiento."},
+];
+
+const DIAG={
+  "M001":[
+    {id:"M001-1",p:1,q:"¿El panel LSC32 enciende y muestra pantalla de inicio?",t:"yn",si:"M001-2",no:"R:M001-bat"},
+    {id:"M001-2",p:2,q:"¿La presión del depósito principal es ≥ 6 bar (verificar en manómetro de cabina)?",t:"yn",si:"M001-3",no:"R:M001-aire"},
+    {id:"M001-3",p:3,q:"¿El LSC32 muestra algún código de falla activo relacionado al motor (rango 112-270)?",t:"yn",si:"M001-4",no:"M001-5"},
+    {id:"M001-4",p:4,q:"¿El código es de inyectores (grupos 235-266, cilindros A1-B8)?",t:"yn",si:"R:M001-inj",no:"R:M001-sensor"},
+    {id:"M001-5",p:5,q:"¿Se escucha el motor de arranque girando el cigüeñal pero el motor no enciende?",t:"yn",si:"R:M001-comb",no:"R:M001-arr"},
+  ],
+  "M002":[
+    {id:"M002-1",p:1,q:"¿El nivel de aceite en la mirilla del cárter está entre las marcas MIN y MAX?",t:"yn",si:"M002-2",no:"R:M002-nivel"},
+    {id:"M002-2",p:2,q:"¿El aceite tiene aspecto lechoso o espumoso (posible mezcla con refrigerante)?",t:"yn",si:"R:M002-conta",no:"M002-3"},
+    {id:"M002-3",p:3,q:"¿La alarma aparece solo al arranque en frío y desaparece antes de 3 minutos?",t:"yn",si:"R:M002-frio",no:"M002-4"},
+    {id:"M002-4",p:4,q:"¿Hay pérdidas de aceite visibles en la superficie del motor o en el piso de la máquina?",t:"yn",si:"R:M002-fuga",no:"R:M002-bomba"},
+  ],
+  "M003":[
+    {id:"M003-1",p:1,q:"¿El humo es principalmente NEGRO (combustión rica)?",t:"yn",si:"M003-2",no:"M003-bl"},
+    {id:"M003-2",p:2,q:"¿El humo negro ocurre solo bajo carga máxima (notch 7-8)?",t:"yn",si:"R:M003-filtro",no:"M003-3"},
+    {id:"M003-3",p:3,q:"¿El humo negro es constante incluso en ralentí?",t:"yn",si:"R:M003-inj",no:"R:M003-turbo"},
+    {id:"M003-bl",p:2,q:"¿El humo blanco ocurre solo en arranque frío y desaparece en menos de 5 minutos?",t:"yn",si:"R:M003-norm",no:"R:M003-refri"},
+  ],
+  "M004":[
+    {id:"M004-1",p:1,q:"¿El nivel de refrigerante en el depósito de expansión está entre MIN y MAX?",t:"yn",si:"M004-2",no:"R:M004-nivel"},
+    {id:"M004-2",p:2,q:"¿Los radiadores están limpios (sin suciedad ni obstrucciones visibles)?",t:"yn",si:"M004-3",no:"R:M004-rad"},
+    {id:"M004-3",p:3,q:"¿Los ventiladores de refrigeración aumentan RPM cuando la temperatura sube?",t:"yn",si:"R:M004-term",no:"R:M004-vent"},
+  ],
+  "M005":[
+    {id:"M005-1",p:1,q:"¿El LSC32 muestra código de falla en el momento del apagado?",t:"yn",si:"M005-2",no:"M005-3"},
+    {id:"M005-2",p:2,q:"¿El código es de temperatura alta de aceite, refrigerante o gases de escape (130,138,139,145,146,147)?",t:"yn",si:"R:M005-temp",no:"R:M005-cod"},
+    {id:"M005-3",p:3,q:"¿El motor se detiene después de un evento de vibración fuerte o golpe metálico?",t:"yn",si:"R:M005-mec",no:"R:M005-elec"},
+  ],
+  "M006":[
+    {id:"M006-1",p:1,q:"¿El hunting (oscilación de RPM) ocurre principalmente en ralentí (< 400 RPM)?",t:"yn",si:"R:M006-gov",no:"M006-2"},
+    {id:"M006-2",p:2,q:"¿Hay oscilación en toda la curva de RPM y el LSC32 muestra código 098 o 099?",t:"yn",si:"R:M006-can",no:"R:M006-comb"},
+  ],
+  "M007":[
+    {id:"M007-1",p:1,q:"¿El código indica CORTOCIRCUITO de inyector (grupos 235-250, mensaje 'cortocircuito')?",t:"yn",si:"R:M007-cc",no:"M007-2"},
+    {id:"M007-2",p:2,q:"¿El código indica CIRCUITO ABIERTO de inyector (grupos 251-266, mensaje 'abierto')?",t:"yn",si:"R:M007-ca",no:"R:M007-otro"},
+  ],
+  "E001":[
+    {id:"E001-1",p:1,q:"¿El LSC32 muestra código de falla activo?",t:"yn",si:"E001-2",no:"E001-3"},
+    {id:"E001-2",p:2,q:"¿El código es de motor de tracción (070-075) o generador principal (001-003)?",t:"yn",si:"R:E001-MT",no:"R:E001-lsc"},
+    {id:"E001-3",p:3,q:"¿La pérdida de potencia ocurre en TODOS los notches desde el 1?",t:"yn",si:"R:E001-gen",no:"E001-4"},
+    {id:"E001-4",p:4,q:"¿La temperatura ambiente es mayor a 40°C?",t:"yn",si:"R:E001-lim",no:"R:E001-ctrl"},
+  ],
+  "E002":[
+    {id:"E002-1",p:1,q:"¿Puede identificar el grupo del código de falla en la pantalla IDU?",t:"mult",
+     opts:["Grupo 001-099 (Generador, MT, Contactores)","Grupo 100-155 (Sistema general, MTU)","Grupo 156-200 (ACU/UPA)","Código MTU entre corchetes [xxx]","No puede leer / pantalla con error"],
+     sig:["R:E002-elec","R:E002-sys","R:E002-acu","R:E002-mtu","R:E002-pan"]},
+  ],
+  "E003":[
+    {id:"E003-1",p:1,q:"¿La falla afecta a UN solo motor o a más de uno?",t:"mult",
+     opts:["Solo un motor (código 010-015)","Dos o más motores","Todos los motores sin tracción"],
+     sig:["E003-2","R:E003-var","R:E003-tot"]},
+    {id:"E003-2",p:2,q:"¿El LSC32 identifica el motor afectado por número (código 010 a 015)?",t:"yn",si:"E003-3",no:"R:E003-noid"},
+    {id:"E003-3",p:3,q:"¿La resistencia de aislamiento del motor es menor a 1 MΩ medida con megóhmetro 500V?",t:"yn",si:"R:E003-ais",no:"R:E003-con"},
+  ],
+  "E004":[
+    {id:"E004-1",p:1,q:"¿La tensión de las baterías medida con multímetro en los bornes es menor a 22V DC?",t:"yn",si:"R:E004-bajo",no:"E004-2"},
+    {id:"E004-2",p:2,q:"¿El generador auxiliar está en marcha y su tensión de salida es ≥ 105V DC?",t:"yn",si:"R:E004-fus",no:"R:E004-reg"},
+  ],
+  "E005":[
+    {id:"E005-1",p:1,q:"¿El generador auxiliar gira (se escucha tono diferente al ralentí)?",t:"yn",si:"E005-2",no:"R:E005-mec"},
+    {id:"E005-2",p:2,q:"¿El voltaje del GAUX medido en bornes está entre 0 y 95V (bajo pero no cero)?",t:"yn",si:"R:E005-reg",no:"R:E005-sin"},
+  ],
+  "E006":[
+    {id:"E006-1",p:1,q:"¿El código indica que el contactor NO CIERRA (054,056,058,060,062,064,066,068)?",t:"yn",si:"R:E006-noc",no:"R:E006-noa"},
+  ],
+  "E007":[
+    {id:"E007-1",p:1,q:"¿El sensor de incendio disparado está en la cabina o en el compartimiento del motor?",t:"mult",
+     opts:["Gabinete de cabina / sala de control","Compartimiento del motor","No se puede identificar la zona"],
+     sig:["R:E007-cab","R:E007-mot","R:E007-ns"]},
+  ],
+  "E008":[
+    {id:"E008-1",p:1,q:"¿El código indica falla en compresor 1 (066-067), compresor 2 (068-069), o ambos?",t:"mult",
+     opts:["Compresor 1 (código 066 o 067)","Compresor 2 (código 068 o 069)","Ambos compresores"],
+     sig:["R:E008-c1","R:E008-c2","R:E008-amb"]},
+  ],
+  "F001":[
+    {id:"F001-1",p:1,q:"¿La presión del depósito principal (MR/DP) es mayor o igual a 7 bar?",t:"yn",si:"F001-2",no:"R:F001-pres"},
+    {id:"F001-2",p:2,q:"¿El módulo BPCP del CCBII muestra LED de falla encendido?",t:"yn",si:"R:F001-bpcp",no:"F001-3"},
+    {id:"F001-3",p:3,q:"¿El freno aplica de forma desigual en el tren (un lado frena más que otro)?",t:"yn",si:"R:F001-manga",no:"F001-4"},
+    {id:"F001-4",p:4,q:"¿Se escuchan pérdidas de aire en el área de las válvulas de freno de la locomotora?",t:"yn",si:"R:F001-valv",no:"R:F001-cal"},
+  ],
+  "F002":[
+    {id:"F002-1",p:1,q:"¿El aceite del compresor KB SL20 está en el nivel correcto (entre MIN y MAX en mirilla)?",t:"yn",si:"F002-2",no:"R:F002-aceite"},
+    {id:"F002-2",p:2,q:"¿El compresor arranca con ruidos metálicos inusuales (golpeteo)?",t:"yn",si:"R:F002-rod",no:"F002-3"},
+    {id:"F002-3",p:3,q:"¿Los filtros de aceite del compresor están vencidos o saturados?",t:"yn",si:"R:F002-filt",no:"F002-4"},
+    {id:"F002-4",p:4,q:"¿El compresor llega a la presión de trabajo pero el depósito la pierde con el motor parado?",t:"yn",si:"R:F002-fuga",no:"R:F002-valv"},
+  ],
+  "F003":[
+    {id:"F003-1",p:1,q:"¿Qué módulo registra la falla en la autoprueba CCBII?",t:"mult",
+     opts:["BPCP (código 1205-1212)","ERCP (código 1102-1107)","20CP (código 1301-1303)","13CP / 16CP (código 1401-1600)"],
+     sig:["R:F003-bpcp","R:F003-ercp","R:F003-20cp","R:F003-1316"]},
+  ],
+  "F004":[
+    {id:"F004-1",p:1,q:"¿El problema es con la bocina, el arenero, o ambos?",t:"mult",
+     opts:["Solo bocina sin sonido","Solo arenero sin arena","Ambos sin funcionar"],
+     sig:["R:F004-boc","R:F004-are","R:F004-amb"]},
+  ],
+  "F005":[
+    {id:"F005-1",p:1,q:"¿Cuál es el código mostrado en la pantalla de freno?",t:"mult",
+     opts:["001 — Falla IPM ERCN","002 — Falla ERCP / AW4","003 — Falla ERT","004 — Falla MRT"],
+     sig:["R:F005-ipm","R:F005-ercp","R:F005-ert","R:F005-mrt"]},
+  ],
+  "F006":[
+    {id:"F006-1",p:1,q:"¿Cuál es el código mostrado en pantalla de freno?",t:"mult",
+     opts:["010 — Falla BPT","014 — MV53 desenergizado abierto","016 — Falla IPM BPCN","017 — MVEM energizado abierto"],
+     sig:["R:F006-bpt","R:F006-mv53","R:F006-ipm","R:F006-mvem"]},
+  ],
+  "F007":[
+    {id:"F007-1",p:1,q:"¿El código de falla pertenece al módulo 13CP, 16CP o 20CP?",t:"mult",
+     opts:["13CP (códigos 025-031)","16CP (códigos 032-052)","20CP (códigos 055-062)"],
+     sig:["R:F007-13cp","R:F007-16cp","R:F007-20cp"]},
+  ],
+  "F008":[
+    {id:"F008-1",p:1,q:"¿La pérdida de aire está en mangueras entre vehículos, en válvulas de la locomotora, o en cañerías internas?",t:"mult",
+     opts:["Mangueras entre vehículos","Válvulas de la locomotora","Cañerías / conexiones internas"],
+     sig:["R:F008-manga","R:F008-valv","R:F008-can"]},
+  ],
+  "T001":[
+    {id:"T001-1",p:1,q:"¿La vibración es un golpeteo rítmico que aumenta de frecuencia con la velocidad?",t:"yn",si:"T001-2",no:"T001-3"},
+    {id:"T001-2",p:2,q:"¿El golpeteo es claramente proporcional a los km/h (más velocidad = más frecuente)?",t:"yn",si:"R:T001-ruedas",no:"R:T001-amor"},
+    {id:"T001-3",p:3,q:"¿Es un ruido continuo de tipo rodamiento (canto o rugido constante)?",t:"yn",si:"R:T001-rod",no:"R:T001-via"},
+  ],
+  "T002":[
+    {id:"T002-1",p:1,q:"¿Cuál es la falla exacta del enganche?",t:"mult",
+     opts:["No cierra al enganchar","Se abre solo durante la marcha","Amortiguador del enganche con falla","Yugo o pasador con daño visible"],
+     sig:["R:T002-cierre","R:T002-apertura","R:T002-amor","R:T002-yugo"]},
+  ],
+  "T003":[
+    {id:"T003-1",p:1,q:"¿El LSC32 muestra velocidad '0' o señal inválida con la locomotora en movimiento?",t:"yn",si:"T003-2",no:"T003-3"},
+    {id:"T003-2",p:2,q:"¿El eje del sensor PE tiene daño visible (doblez, corrosión, holgura excesiva)?",t:"yn",si:"R:T003-eje",no:"R:T003-cable"},
+    {id:"T003-3",p:3,q:"¿La velocidad indicada es errática (salta entre valores sin patrón)?",t:"yn",si:"R:T003-emi",no:"R:T003-conf"},
+  ],
+  "T004":[
+    {id:"T004-1",p:1,q:"¿La alta temperatura afecta a un solo motor (070-073) o a varios?",t:"mult",
+     opts:["Un solo motor (código 070, 071, 072, 073, 156 o 157)","Todos los motores","No se identifica cuál motor"],
+     sig:["R:T004-uno","R:T004-todos","R:T004-noid"]},
+  ],
+  "T005":[
+    {id:"T005-1",p:1,q:"¿El velocímetro digital muestra oscilaciones o lecturas irregulares a velocidad constante?",t:"yn",si:"R:T005-sensor",no:"T005-2"},
+    {id:"T005-2",p:2,q:"¿La alarma se activa sin que la velocidad real supere 81 km/h?",t:"yn",si:"R:T005-cal",no:"R:T005-real"},
+  ],
+  "A001":[
+    {id:"A001-1",p:1,q:"¿El compresor del A/C intenta arrancar (se escucha el relé de arranque)?",t:"yn",si:"A001-2",no:"R:A001-elec"},
+    {id:"A001-2",p:2,q:"¿El manómetro del A/C indica presión de refrigerante en zona normal?",t:"yn",si:"R:A001-comp",no:"R:A001-gas"},
+  ],
+  "A002":[
+    {id:"A002-1",p:1,q:"¿Qué tipo de luces están afectadas?",t:"mult",
+     opts:["Faros delanteros","Luces interiores de cabina","Luces del compartimiento motor","Múltiples circuitos simultáneamente"],
+     sig:["R:A002-faro","R:A002-int","R:A002-maq","R:A002-fus"]},
+  ],
+  "A003":[
+    {id:"A003-1",p:1,q:"¿El registrador enciende y muestra alguna pantalla de inicio?",t:"yn",si:"A003-2",no:"R:A003-con"},
+    {id:"A003-2",p:2,q:"¿Cuál es el tipo de error mostrado?",t:"mult",
+     opts:["Error de sincronización de tiempo/fecha","Error de comunicación con LSC32","Pantalla en blanco / sin respuesta","Descarga de datos incompleta o corrompida"],
+     sig:["R:A003-t","R:A003-comm","R:A003-pw","R:A003-dat"]},
+  ],
+  "A004":[
+    {id:"A004-1",p:1,q:"¿Cuál es el código de falla mostrado?",t:"mult",
+     opts:["104 — Gabinete convertidor UPA/INV1","161-163 — ACU sin conexión","168 — Avería comunicación ACU","169 — Sensor de velocidad ACU"],
+     sig:["R:A004-upa","R:A004-acu","R:A004-comm","R:A004-sens"]},
+  ],
+  "A005":[
+    {id:"A005-1",p:1,q:"¿La puerta del gabinete está físicamente abierta o fue un falso disparo del sensor?",t:"yn",si:"R:A005-real",no:"R:A005-sensor"},
+  ],
+};
+
+const SOL={
+"M001-bat":{fp:"Baterías descargadas o falla en circuito 24V",desc:"Sin alimentación al LSC32 — falta tensión en el circuito de control.",paso:["Medir tensión en bornes de baterías: debe ser ≥ 24V DC con motor parado.","Verificar fusibles del cuadro de 24V en el tablero de distribución.","Si tensión < 22V: conectar cargador externo 24V/100A por mínimo 2 horas.","Si los fusibles están cortados: identificar cortocircuito antes de reponer.","Probar arranque. Si no responde: revisar relé de precalentamiento y relé principal de arranque."],her:["Multímetro digital","Cargador 24V/100A","Destornillador aislado","Amperímetro de gancho"],t:"1–3 hs",lock:false,rsk:["Tensión 24V — usar guantes dieléctricos"]},
+"M001-aire":{fp:"Presión insuficiente para arranque neumático",desc:"El sistema requiere ≥ 6 bar. El compresor no cargó el depósito.",paso:["Verificar que el compresor KB esté en marcha.","Conectar suministro externo de aire al conector de carga y esperar a 7 bar.","Revisar que la válvula de purga automática no esté abierta.","Controlar pérdidas en mangueras del circuito de arranque neumático.","Con presión ≥ 6 bar intentar el arranque."],her:["Manómetro de prueba","Compresor externo mín. 8 bar","Llave 19mm"],t:"30–60 min",lock:false,rsk:["Sistema neumático a presión — liberar antes de intervenir mangueras"]},
+"M001-inj":{fp:"Falla en inyectores (cortocircuito o circuito abierto)",desc:"LSC32 detectó falla en inyectores del MTU V2022. Requiere DiaSys.",paso:["Conectar PC de diagnóstico MTU DiaSys al puerto CAN del motor.","Registrar todos los códigos activos e históricos.","Identificar cilindro afectado por el código (ej. código 235 = inyector A1).","Verificar cableado y conectores del inyector antes de extraer.","Extraer inyector con extractor especial y enviar a banco de prueba.","Reinstalar con arandelas de cobre nuevas y purgar el sistema."],her:["PC con MTU DiaSys","Extractor de inyectores MTU","Torquímetro 0-200 Nm","Kit de purga de combustible","EPP nivel 2"],t:"4–8 hs por inyector",lock:true,rsk:["BLOQUEO REQUERIDO antes de trabajar en el sistema de combustible","Sistema de inyección a muy alta presión — no abrir bajo presión","Riesgo de incendio — combustible inflamable"]},
+"M001-sensor":{fp:"Falla en sensor del sistema de control MTU",desc:"Código no es de inyectores — puede ser sensor de cigüeñal, temperatura o presión.",paso:["Registrar el código exacto y consultar lista de fallas MTU (IPT-CRRC-MCT-MA-01).","Identificar el sensor indicado según la tabla de fallas.","Medir resistencia del sensor con multímetro (valores nominales en manual MTU V2022).","Verificar continuidad del cableado entre sensor y módulo ECM.","Reemplazar sensor si la resistencia está fuera de especificación.","Limpiar conectores con spray dieléctrico. Resetear código."],her:["Multímetro digital","IPT-CRRC-MCT-MA-01","Spray dieléctrico","Destornillador de precisión"],t:"1–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO — motor detenido antes de intervenir sensores"]},
+"M001-comb":{fp:"Sin suministro de combustible o falla en bomba de cebado",desc:"Motor gira pero no enciende — falta combustible o falla en el sistema de cebado.",paso:["Verificar nivel de combustible en tanque (mínimo 200 litros).","Revisar que la válvula principal de combustible esté abierta.","Realizar cebado manual: activar bomba eléctrica por 30 segundos.","Reemplazar filtros de combustible (primario y secundario) si están saturados.","Purgar el sistema según el procedimiento del manual MTU."],her:["Llave 17mm","Recipiente para combustible","Trapos absorbentes","Kit de purga de combustible"],t:"30–90 min",lock:true,rsk:["BLOQUEO REQUERIDO","Riesgo de incendio — combustible inflamable","EPP guantes + gafas"]},
+"M001-arr":{fp:"Falla en motor de arranque o relé de arranque",desc:"No se escucha intento de giro — falla en el circuito de arranque.",paso:["Verificar tensión en borne positivo del motor de arranque al activar: debe ser ≥ 22V.","Si no hay tensión: revisar relé de arranque (bobina y contactos principales).","Revisar fusibles de alto amperaje del motor de arranque (200–400A).","Si hay tensión pero no gira: motor de arranque dañado — reemplazar."],her:["Multímetro digital","Amperímetro de gancho","Llave 19mm","Torquímetro"],t:"3–6 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Altas corrientes de arranque — riesgo de arco eléctrico"]},
+"M002-nivel":{fp:"Nivel de aceite bajo — pérdida interna o externa",desc:"Nivel por debajo del mínimo.",paso:["Completar con aceite aprobado MTU MB 228.5 SAE 10W-40.","NO operar el motor con nivel por debajo del mínimo.","Inspeccionar visualmente: buscar manchas en piso, sellos de cigüeñal y tapa de válvulas.","Verificar nivel luego de 30 minutos de operación. Registrar consumo."],her:["Aceite MTU MB 228.5 SAE 10W-40","Embudo limpio","Lámpara de inspección"],t:"30–60 min",lock:false,rsk:["Superficie caliente del motor — guantes resistentes al calor"]},
+"M002-conta":{fp:"Mezcla de aceite y refrigerante — posible junta de culata",desc:"Aceite lechoso indica ingreso de refrigerante. PARAR INMEDIATAMENTE.",paso:["PARAR EL MOTOR INMEDIATAMENTE.","Extraer muestra de aceite para análisis de laboratorio.","Revisar nivel y aspecto del refrigerante (puede tener coloración marrón/aceitosa).","Si se confirma mezcla: reemplazar juntas de culata afectadas (trabajo de taller mayor).","Cambio de aceite, filtros y refrigerante antes de volver al servicio."],her:["Kit de extracción de culatas MTU","Torquímetro angular","Juntas de culata CRRC originales","Aceite limpiador (flush)"],t:"16–40 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Sistema a alta temperatura — esperar enfriamiento total","Trabajo de nivel 3 — personal especializado"]},
+"M002-frio":{fp:"Normal — viscosidad alta por temperatura ambiente baja",desc:"Comportamiento normal en arranques < 5°C. El aceite alcanza presión al calentarse.",paso:["Verificar que la alarma desaparece en menos de 3 minutos.","En climas < 0°C: considerar aceite 5W-40 si el fabricante lo permite.","Si la alarma persiste más de 5 min: proceder a diagnóstico de bomba de aceite.","Documentar el evento en el registro de mantenimiento."],her:["Termómetro ambiental"],t:"10–30 min",lock:false,rsk:[]},
+"M002-fuga":{fp:"Pérdida externa de aceite — sellos o empaquetaduras",desc:"Fuga activa reduce nivel. Localizar y corregir.",paso:["Limpiar zona con desengrasante para identificar origen exacto.","Zonas más comunes: sello de cigüeñal, tapa de distribución, empaquetadura de cárter.","Si < 50ml/hora: continuar con monitoreo; si > 50ml/hora: parada inmediata.","Reemplazar sello o empaquetadura según la zona afectada.","Usar sellador RTV silicona alta temperatura para empaquetaduras de aluminio."],her:["Sellos de cigüeñal MTU originales","RTV alta temperatura","Desengrasante","Llave de vaso set completo"],t:"2–8 hs según ubicación",lock:true,rsk:["BLOQUEO REQUERIDO","Superficies calientes — guantes resistentes al calor"]},
+"M002-bomba":{fp:"Falla en bomba de aceite o válvula de alivio de presión",desc:"Nivel correcto pero presión baja — falla mecánica en bomba o válvula de bypass.",paso:["Medir presión real con manómetro de prueba en el punto de toma del motor.","Si presión real < 2.5 bar en ralentí caliente: revisar válvula de bypass de la bomba.","Inspeccionar bomba de aceite (requiere desmontaje del cárter).","Medir holgura entre engranajes de la bomba (ver manual MTU V2022).","Reemplazar la bomba si está fuera de tolerancia."],her:["Manómetro de prueba con adaptador","Kit de desmontaje de cárter","Comparador de esfera","Bomba de repuesto MTU V2022"],t:"8–16 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Sistema de alta presión de aceite"]},
+"M003-filtro":{fp:"Filtro de aire obstruido — mezcla rica bajo carga",desc:"Humo negro bajo carga alta indica falta de aire al motor.",paso:["Inspeccionar indicador de restricción del filtro de aire (panel lateral de la locomotora).","Si indicador en rojo: reemplazar elemento filtrante inmediatamente.","Limpiar caja del filtro con aire comprimido (máx. 2 bar) antes de instalar el nuevo.","Verificar que los sellos del ducto de admisión estén en buen estado.","Probar en todos los notches y confirmar que el humo negro desaparece."],her:["Filtro de aire CRRC CDD6A1 original","Aire comprimido","Trapos limpios"],t:"30–60 min",lock:false,rsk:["Polvo del filtro viejo — usar protección respiratoria"]},
+"M003-inj":{fp:"Inyector(es) con caudal excesivo o tobera deteriorada",desc:"Humo negro en ralentí indica combustión rica permanente — inyectores fuera de calibración.",paso:["Conectar DiaSys y verificar códigos de falla activos.","Realizar prueba de inyección individual (cut-out test) para identificar cilindro afectado.","Extraer inyectores y enviar a banco de prueba para calibración.","Si hay depósito de carbón en toberas: limpiar con equipo ultrasónico o reemplazar.","Reinstalar con arandelas de cobre nuevas de asiento."],her:["MTU DiaSys","Extractor de inyectores MTU","Banco de prueba de inyectores","Arandelas de cobre de asiento"],t:"5–10 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Sistema de combustible a alta presión"]},
+"M003-turbo":{fp:"Turbocargador con eficiencia reducida",desc:"Humo negro en rango medio indica turbo con rodetes deteriorados.",paso:["Inspeccionar el turbo: medir holgura axial (máx. 0.08mm) y radial (máx. 0.15mm).","Revisar ducto de aceite del turbo: no debe estar obstruido.","Verificar que no haya aceite en el ducto de admisión.","Si holguras fuera de especificación: reemplazar el turbo.","Al reinstalar: pre-lubricar el turbo con aceite antes de arrancar."],her:["Comparador de esfera con base magnética","Aceite pre-lubricación","Llaves 10-19mm","Torquímetro"],t:"4–8 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Temperatura extrema en zona del turbocargador"]},
+"M003-norm":{fp:"Comportamiento normal en arranque frío",desc:"Humo blanco en arranque frío es condensación — normal hasta que el motor alcanza 60°C.",paso:["No requiere acción correctiva.","Si humo blanco persiste más de 10 minutos con temperatura > 15°C: revisar inyectores.","Documentar el comportamiento para seguimiento."],her:["Termómetro ambiental"],t:"5 min",lock:false,rsk:[]},
+"M003-refri":{fp:"Ingreso de refrigerante al cilindro — junta de culata deteriorada",desc:"Humo blanco persistente y olor dulce indica combustión de refrigerante.",paso:["PARAR EL MOTOR INMEDIATAMENTE.","Revisar nivel del refrigerante: si baja rápidamente confirma la fuga hacia cilindros.","Realizar prueba de presión del sistema de refrigeración (presurizar a 1 bar).","Reparación: reemplazo de junta de culata con torque según manual MTU (paso angular)."],her:["Kit de prueba presión refrigeración","Torquímetro angular","Juntas de culata MTU","Refrigerante MTU aprobado"],t:"20–40 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Sistema de refrigeración a alta presión y temperatura","Trabajo de nivel 3"]},
+"M004-nivel":{fp:"Nivel de refrigerante bajo",desc:"Sin suficiente refrigerante el motor sobrecalienta.",paso:["ESPERAR enfriamiento del motor (< 50°C) antes de abrir el depósito.","Completar con refrigerante aprobado MTU (50% agua destilada / 50% anticongelante).","NO usar agua corriente — los minerales dañan el sistema.","Buscar el origen de la pérdida (mangueras, radiador, conexiones)."],her:["Refrigerante MTU pre-mezclado","Jarra de llenado","Guantes resistentes al calor"],t:"1–2 hs",lock:false,rsk:["Vapor a presión si se abre el tapón en caliente — esperar enfriamiento total"]},
+"M004-rad":{fp:"Radiador obstruido externamente",desc:"Los radiadores sucios reducen drásticamente la capacidad de disipación.",paso:["Limpiar paneles del radiador con agua a presión moderada (máx. 40 bar) desde adentro hacia afuera.","Usar solución desengrasante para obstrucciones de grasa/aceite.","Revisar estado de las aletas (no más del 20% con aletas dobladas).","Inspeccionar mangueras de refrigeración: sin colapso ni grietas."],her:["Hidrolavadora 40 bar","Desengrasante industrial","Cepillo de aletas","EPP impermeable"],t:"2–4 hs",lock:false,rsk:["Agua a presión — protección ocular y guantes impermeables"]},
+"M004-term":{fp:"Termostato bloqueado en posición cerrada",desc:"Ventiladores bien pero temperatura sube igual — el termostato no abre el circuito del radiador.",paso:["Apagar motor y esperar enfriamiento total.","Extraer el termostato y sumergirlo en agua a 85°C: debe abrirse completamente.","Si no abre: defectuoso — reemplazar con termostato original MTU V2022.","Purgar el sistema de refrigeración al reinstalar."],her:["Termostato MTU V2022 original","Recipiente para prueba","Termómetro","Llave 13mm"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Esperar enfriamiento total del sistema de refrigeración"]},
+"M004-vent":{fp:"Ventilador de refrigeración sin funcionamiento",desc:"Los ventiladores no responden a la temperatura — falla en embrague viscoso o motor eléctrico.",paso:["Con motor caliente y temp > 80°C: verificar si los ventiladores aumentan RPM.","Si hay embrague viscoso: revisar si está sólido (frío debe girar libremente).","Si son ventiladores eléctricos: verificar tensión de alimentación y relé de control.","Reemplazar embrague viscoso si está bloqueado o libre permanentemente.","Si falla de motor eléctrico: revisar fusibles, relé y el motor."],her:["Multímetro","Embrague viscoso de repuesto","Llave 17-19mm","Torquímetro"],t:"3–6 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Partes móviles del ventilador"]},
+"M005-temp":{fp:"Apagado automático por sobretemperatura (protección ECU)",desc:"La ECU/LSC32 protegió el motor al detectar temperatura fuera de rango.",paso:["Identificar el código: temperatura de aceite (139/145), refrigerante (141/146/147) o gases escape (130/138).","Dejar enfriar el motor completamente antes de reintentar el arranque.","Revisar el componente de refrigeración relacionado al código.","Si es temperatura de aceite: verificar el sistema de lubricación."],her:["IPT-CRRC-MCT-MA-01","Termómetro infrarrojo","Multímetro"],t:"2–8 hs según causa",lock:false,rsk:["Motor y componentes muy calientes — esperar enfriamiento total"]},
+"M005-cod":{fp:"Apagado por falla eléctrica o de control de motor",desc:"La ECU detectó una falla grave que requiere parada del motor.",paso:["Registrar el código exacto y consultar IPT-CRRC-MCT-MA-01.","Después del enfriamiento: intentar arranque y observar si el código se repite.","Si el código persiste: escalar al mantenimiento especializado MTU.","No intentar múltiples arranques si el código indica protección activa."],her:["IPT-CRRC-MCT-MA-01","PC con MTU DiaSys"],t:"Variable",lock:false,rsk:[]},
+"M005-mec":{fp:"Posible daño mecánico interno del motor",desc:"Vibración fuerte seguida de parada puede indicar daño mecánico grave.",paso:["NO intentar rearrancar el motor.","Escuchar si hay ruidos metálicos anormales al girar el cigüeñal manualmente.","Verificar nivel de aceite (si bajó abruptamente indica daño interno grave).","Llamar a asistencia técnica especializada MTU."],her:["Llave de giro manual del cigüeñal MTU"],t:"Variable — taller mayor",lock:true,rsk:["BLOQUEO OBLIGATORIO","Daño grave potencial — no intentar rearrancar sin inspección"]},
+"M005-elec":{fp:"Apagado por falla en el circuito de control del motor",desc:"El motor se detiene por señal eléctrica de apagado no programada.",paso:["Revisar que el pulsador de parada de emergencia no esté accionado.","Verificar el interruptor de llave en posición RUN.","Medir señal de la ECU en el conector de mando de parada del motor.","Si hay señal espuria de parada: revisar cableado y conectores del circuito de seguridad."],her:["Multímetro digital","Diagrama eléctrico de la locomotora"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"M006-gov":{fp:"Falla en el regulador de velocidad del motor MTU",desc:"Hunting en ralentí indica problema en el control de combustible a baja velocidad.",paso:["Verificar los parámetros del governor en la ECU MTU con DiaSys.","Revisar el actuador del control de combustible.","Controlar la señal del sensor de velocidad del cigüeñal en ralentí.","Si el hunting es reciente: puede ser goma de combustible en inyectores — ciclo de limpieza."],her:["MTU DiaSys","Multímetro","Aceite limpiador de inyectores"],t:"2–4 hs",lock:false,rsk:["Motor en marcha durante diagnóstico — precaución con partes móviles"]},
+"M006-can":{fp:"Falla de comunicación CAN/LonWork entre ECU y LSC32 (código 098-099)",desc:"Oscilación en toda la curva puede ser pérdida de señal de control.",paso:["Verificar código 098 o 099 en el historial del LSC32.","Inspeccionar el cableado del bus CAN entre la ECU del motor y el LSC32.","La resistencia del bus CAN entre los dos hilos debe ser ~60Ω.","Verificar conectores del bus CAN: sin corrosión ni pines doblados.","Resetear el sistema completo y volver a probar."],her:["Multímetro digital","Resistencias de terminación 120Ω"],t:"1–3 hs",lock:false,rsk:[]},
+"M006-comb":{fp:"Suministro de combustible irregular — bomba o filtro",desc:"Hunting puede indicar suministro de combustible inestable.",paso:["Verificar presión de combustible antes de la bomba de alta presión.","Reemplazar filtro de combustible secundario si está próximo a vencimiento.","Revisar el estado de la bomba de pre-alimentación de combustible.","Verificar que no haya entrada de aire en el circuito de combustible."],her:["Manómetro de combustible","Filtro de combustible de repuesto","Kit de purga"],t:"1–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO para trabajar en el sistema de combustible"]},
+"M007-cc":{fp:"Cortocircuito en cable del inyector (códigos 235-250)",desc:"El cableado del inyector tiene cortocircuito a masa o entre fases.",paso:["Identificar el cilindro exacto (código 235=A1, 236=A2 ... 250=B8).","Inspeccionar el cableado: buscar pellizcos, cortes o cables expuestos.","Medir resistencia entre cada terminal del conector y masa (debe ser > 10MΩ).","Si hay cortocircuito en el cable: reparar o reemplazar el arnés del inyector.","Si el cortocircuito es en el inyector mismo: reemplazar el inyector."],her:["Multímetro digital","Megóhmetro","Arnés de inyector de repuesto"],t:"2–6 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Sistema de combustible a alta presión"]},
+"M007-ca":{fp:"Circuito abierto en cable del inyector (códigos 251-266)",desc:"El inyector o su cableado tiene discontinuidad.",paso:["Identificar el cilindro exacto (código 251=A1, 252=A2 ... 266=B8).","Medir continuidad del cable del inyector desde el conector hasta el inyector.","Verificar que los terminales del conector no estén oxidados o rotos.","Si el cable tiene discontinuidad: reemplazar el arnés del inyector.","Si el inyector tiene bobina abierta: reemplazar el inyector."],her:["Multímetro digital","Arnés de inyector de repuesto"],t:"2–5 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"M007-otro":{fp:"Falla en el sistema de control de inyección (ECU/PAU)",desc:"El código no es de inyectores directamente — puede ser la ECU o el módulo PAU.",paso:["Registrar el código exacto y consultar IPT-CRRC-MCT-MA-01.","Intentar reset de la ECU: apagar el motor y esperar 30 segundos.","Si la falla persiste: conectar DiaSys para diagnóstico avanzado.","Escalar a asistencia técnica MTU si el código indica falla interna de la ECU."],her:["IPT-CRRC-MCT-MA-01","PC con MTU DiaSys"],t:"Variable",lock:false,rsk:[]},
+"E001-MT":{fp:"Falla en motor de tracción o generador (001-003 / 070-075)",desc:"LSC32 identificó el componente. Proceder según código.",paso:["Registrar el código y consultar IPT-CRRC-MCT-MA-01.","Código 001-003 (generador): medir tensión de salida y estado de escobillas.","Código 070-073 (motor tracción): medir aislamiento con megóhmetro 500V (mín. 1MΩ).","Si aislamiento bajo: secar el motor con calefactor eléctrico (máx. 70°C) 8 horas y remedir.","Si persiste: programar rebobinado o reemplazo. Registrar número de serie."],her:["Megóhmetro 500V","IPT-CRRC-MCT-MA-01","EPP dieléctrico nivel 2"],t:"2–6 hs",lock:true,rsk:["BLOQUEO REQUERIDO","VOLTAJES > 600V DC en circuito de tracción","Solo personal habilitado eléctrico nivel 3"]},
+"E001-lsc":{fp:"Falla en placa de control LSC32",desc:"El código no corresponde a MT ni generador — puede ser falla interna del sistema de control.",paso:["Consultar IPT-CRRC-MCT-MA-02 para identificar la placa afectada.","Intentar reset: apagar y encender el sistema (esperar 30 segundos).","Si persiste: extraer la placa indicada y limpiar con aire seco.","Reemplazar la placa y configurar parámetros según manual LSC32."],her:["IPT-CRRC-MCT-MA-02","Placa LSC32 de repuesto","Destornillador ESD","Aire seco"],t:"2–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Placas electrónicas sensibles a ESD — usar brazalete antiestático"]},
+"E001-gen":{fp:"Generador principal con pérdida de capacidad de salida",desc:"Pérdida en todos los notches indica problema en el generador o su excitación.",paso:["Medir tensión de salida del generador en vacío y bajo carga.","Verificar el sistema de excitación: resistencia del devanado de campo.","Inspeccionar escobillas (longitud mínima 15mm, sin estriado).","Limpiar anillos rozantes con papel lija grano 400 y trapo seco.","Si hay pérdida de aislamiento: programar rebobinado. Consultar IPT-CRRC-ME-MA-01."],her:["Multímetro digital","Megóhmetro 1000V","Papel lija 400","IPT-CRRC-ME-MA-01","EPP dieléctrico"],t:"4–12 hs",lock:true,rsk:["BLOQUEO REQUERIDO","VOLTAJES > 600V en el generador principal"]},
+"E001-lim":{fp:"Limitación de carga por temperatura ambiente alta (comportamiento normal)",desc:"El LSC32 reduce la potencia automáticamente para proteger los motores de tracción.",paso:["Verificar la temperatura ambiente en la pantalla del LSC32.","Este es un comportamiento NORMAL de protección del sistema.","Asegurar que la ventilación de los motores de tracción no esté obstruida.","Si la limitación es excesiva con temp < 35°C: verificar el sensor de temperatura ambiental."],her:["Termómetro ambiental calibrado"],t:"15 min",lock:false,rsk:[]},
+"E001-ctrl":{fp:"Falla en controlador de notch o cableado de la palanca de throttle",desc:"Pérdida solo en notches altos indica contactos deteriorados en el controlador.",paso:["Medir señal de salida del controlador en cada posición de notch con multímetro.","Verificar continuidad del cable entre controlador y módulo de entrada del LSC32.","Limpiar los contactos del controlador de notch con limpiador de contactos.","Si los contactos están oxidados: reemplazar el controlador."],her:["Multímetro digital","Limpiador de contactos","EPP dieléctrico nivel 1"],t:"2–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"E002-elec":{fp:"Falla eléctrica grupo 001-099",desc:"Consultar IPT-CRRC-MCT-MA-01 para el código específico. Usar también la pestaña 'Tabla de Fallas' de esta app.",paso:["Registrar el código exacto de 3 dígitos.","Buscar el código en la pestaña 'Tabla de Fallas / Códigos' de esta aplicación.","Consultar IPT-CRRC-MCT-MA-01 para instrucciones específicas.","Ejecutar el procedimiento indicado para ese código."],her:["IPT-CRRC-MCT-MA-01","Pestaña Tabla de Fallas de esta app"],t:"Variable",lock:false,rsk:[]},
+"E002-sys":{fp:"Falla de sistema general grupo 100-155",desc:"Incluye fallas de sistema de freno desde LSC32, alertas de velocidad, temperatura.",paso:["Registrar el código exacto.","Buscar en la Tabla de Fallas / Códigos de esta aplicación.","Para código 113 (freno): consultar también IPT-CRRC-F-MA-05 y F-MA-06."],her:["IPT-CRRC-MCT-MA-01","Tabla de Fallas de esta app"],t:"Variable",lock:false,rsk:[]},
+"E002-acu":{fp:"Falla en inversor auxiliar ACU/UPA (códigos 156-200)",desc:"Falla interna en el gabinete convertidor o en el módulo ACU. Requiere diagnóstico eléctrico especializado.",paso:["Registrar el código exacto mostrado en pantalla IDU (ej: 161, 162, 163, 168, 169).","Código 161-163 (ACU sin conexión): verificar las conexiones de la ACU — conectores de señal y potencia.","Código 168 (avería de comunicación ACU): verificar el cableado del bus de comunicación entre ACU y LCS32.","Código 169 (sensor de velocidad ACU): revisar el sensor de velocidad de la ACU con galga de láminas (entreentro 1.5mm).","Código 104 (falla UPA/INV1): NO volver a probar. Esperar 5 minutos para descarga de condensadores antes de acercarse al gabinete.","Apagar todo el sistema, esperar 30 segundos y volver a encender para intentar reset.","Si la falla persiste después del reset: escalar a mantenimiento especializado — no intentar reparar sin formación en sistemas de potencia CRRC.","Ver fallas históricas en la pantalla IDU para determinar la causa raíz antes de intervenir."],her:["Multímetro digital","Galga de láminas","Destornillador ESD","PC con software LSC32","IPT-CRRC-MCT-MA-01","EPP dieléctrico nivel 3"],t:"Variable — 1 hs reset, taller para reparación",lock:true,rsk:["BLOQUEO REQUERIDO","VOLTAJES > 1000V DC en el inversor UPA — PELIGRO DE MUERTE","Esperar descarga de condensadores mínimo 5 min después de apagado","Solo personal certificado puede intervenir en el gabinete UPA"]},
+"E002-mtu":{fp:"Falla detectada por ECU del motor MTU (código entre corchetes [xxx])",desc:"La ECU del motor MTU detectó una condición de falla. Los códigos MTU aparecen entre corchetes en la pantalla IDU.",paso:["Registrar el código MTU exacto entre corchetes (ej: [015], [067], [082], [144], [235]).","Verificar la severidad del código: ROJO = parada posible del motor; AMARILLO = alarma con potencia reducida.","Códigos [144] o [147] (presión/temp crítica): PARAR EL MOTOR INMEDIATAMENTE — protección activa.","Códigos [015] o [133] (presión baja de aceite): verificar nivel de aceite en el cárter antes de reiniciar.","Códigos [067] o [146] (temperatura alta de refrigerante): esperar enfriamiento, verificar nivel y radiador.","Códigos [235]-[266] (inyectores A1-B8): inspeccionar el cableado del inyector del cilindro indicado por el código.","Conectar PC con MTU DiaSys al puerto CAN del motor para diagnóstico avanzado y lectura de fallas históricas.","Si el código no está en la lista: consultar IPT-CRRC-MCT-MA-01 sección MTU o escalar a asistencia técnica MTU.","Resetear borrando el código desde DiaSys o apagando el sistema completamente, luego reiniciar y monitorear."],her:["PC con MTU DiaSys","IPT-CRRC-MCT-MA-01 (sección fallas MTU)","Multímetro digital","Megóhmetro (para fallas de inyectores)","Termómetro infrarrojo"],t:"Variable — desde 15 min (reset) hasta taller mayor",lock:false,rsk:["Algunos códigos MTU requieren PARADA INMEDIATA del motor — verificar severidad antes de continuar","Códigos de alta temperatura: no tocar componentes hasta enfriamiento total","Códigos de inyectores: BLOQUEO REQUERIDO antes de intervenir el sistema de combustible"]},
+"E002-pan":{fp:"Pantalla LSC32 con error de visualización",desc:"La pantalla no muestra información legible.",paso:["Intentar reset: apagar y encender el sistema de control completo.","Si continúa en blanco: reemplazar la unidad de display del LSC32.","Verificar conexiones del cable de pantalla (conector posterior).","Consultar IPT-CRRC-MCT-MA-02."],her:["Pantalla LSC32 de repuesto","Destornillador Torx T15","IPT-CRRC-MCT-MA-02"],t:"1–2 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"E003-var":{fp:"Falla en dos o más motores — posible problema de alimentación común",desc:"Varios motores afectados sugieren falla en el circuito de potencia común.",paso:["Abrir el disyuntor principal y aislar la locomotora.","Medir tensión del bus DC principal.","Verificar el convertidor de tracción (temperatura, fusibles internos).","Registrar todos los motores afectados y escalar a mantenimiento mayor."],her:["Multímetro CAT III 600V","Megóhmetro 1000V","EPP dieléctrico nivel 3"],t:"8–24 hs",lock:true,rsk:["BLOQUEO REQUERIDO","VOLTAJES > 1000V DC en bus de tracción","Solo personal certificado eléctrico nivel 3"]},
+"E003-tot":{fp:"Pérdida total de tracción — falla en bus DC o convertidor principal",desc:"Todos los motores inactivos.",paso:["PARAR OPERACIÓN. No intentar forzar tracción.","Verificar que el motor diesel esté en marcha y a RPM correctas.","Medir tensión de salida del generador en terminales del convertidor.","Si tensión > 400V DC correcta: falla en convertidor — escalar a mantenimiento pesado."],her:["Multímetro CAT III 1000V","EPP dieléctrico nivel 3"],t:"16–48 hs",lock:true,rsk:["BLOQUEO REQUERIDO","VOLTAJES FATALES > 1000V DC","Personal certificado obligatorio"]},
+"E003-noid":{fp:"LSC32 no identifica el motor afectado — falla en sensor de corriente",desc:"Puede ser falla del transformador de corriente de uno de los motores.",paso:["Revisar los sensores de corriente de cada motor.","Verificar conectores de los sensores al módulo LSC32.","Medir corriente con pinza amperimétrica en cada cable de motor durante tracción.","El motor que no consume corriente es el afectado."],her:["Amperímetro de gancho CAT III","Multímetro","EPP dieléctrico nivel 2"],t:"2–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"E003-ais":{fp:"Falla de aislamiento en motor de tracción",desc:"Resistencia de aislamiento baja indica bobinado dañado.",paso:["Desconectar el motor de tracción afectado del circuito.","Medir aislamiento con megóhmetro 500V: fase-tierra y fase-fase.","Si resistencia < 1MΩ: secar con calefactor eléctrico (máx. 70°C) 8 horas y remedir.","Si persiste baja resistencia: motor requiere rebobinado o reemplazo.","Registrar número de serie para trazabilidad."],her:["Megóhmetro 500V","Calefactor eléctrico industrial","Termómetro infrarrojo","EPP dieléctrico nivel 3"],t:"8–40 hs",lock:true,rsk:["BLOQUEO REQUERIDO","VOLTAJES ALTOS en circuito de tracción"]},
+"E003-con":{fp:"Conector o cableado de potencia del motor de tracción con falla",desc:"Aislamiento correcto pero motor no funciona — problema de conexión.",paso:["Inspeccionar el conector de potencia del motor (3 fases + tierra).","Verificar que los terminales no estén oxidados, quemados o con holgura.","Medir continuidad de cada fase desde el convertidor hasta el motor.","Limpiar conectores con limpiador de contactos y reapretar.","Si hay terminal dañado: reemplazar el conector completo."],her:["Multímetro digital","Limpiador de contactos","Herramienta crimpar","EPP dieléctrico nivel 2"],t:"2–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"E004-bajo":{fp:"Baterías con tensión baja — descarga o fin de vida útil",desc:"Las baterías están descargadas o al final de su vida útil.",paso:["Conectar cargador externo 24V/100A y cargar por mínimo 4 horas.","Medir tensión en reposo después de la carga (debe ser ≥ 25.5V).","Medir tensión bajo carga (arranque): debe mantenerse > 21V.","Si la tensión cae abruptamente bajo carga: baterías al final de su vida — reemplazar."],her:["Multímetro digital","Cargador 24V/100A","Baterías de repuesto"],t:"2–6 hs",lock:false,rsk:["Gases de baterías — no fumar ni generar chispas durante la carga","Ácido de batería — guantes y gafas"]},
+"E004-fus":{fp:"Fusible del circuito de carga de baterías cortado",desc:"Las baterías están bien pero el circuito de carga tiene el fusible cortado.",paso:["Localizar el fusible del circuito de carga en el tablero de distribución.","Verificar si está cortado con multímetro (resistencia infinita).","Identificar la causa del cortocircuito antes de reponer el fusible.","Reponer con fusible del mismo amperaje nominal."],her:["Multímetro digital","Fusibles de repuesto"],t:"30–90 min",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"E004-reg":{fp:"Regulador de voltaje del generador auxiliar con falla",desc:"El generador auxiliar funciona pero su regulador no carga las baterías.",paso:["Medir tensión de salida del GAUX en los bornes (debe ser 105-115V DC).","Si fuera de rango: ajustar el regulador (consultar IPT-CRRC-MCT-MA-01).","Si no responde al ajuste: reemplazar el regulador.","El regulador tiene dos circuitos (A y B) — conmutar a la posición B si es posible."],her:["Multímetro digital","Regulador de voltaje de repuesto"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"E005-mec":{fp:"Generador auxiliar con falla mecánica o de acoplamiento",desc:"El GAUX no gira — traba mecánica o falla en acoplamiento.",paso:["Verificar que el motor diesel esté en marcha correctamente.","Inspeccionar el acoplamiento entre motor y generador auxiliar.","Verificar que no haya trabas mecánicas en el generador.","Si el generador está trabado: parar motor y revisar rodamientos del GAUX."],her:["Llave de acceso al generador","Lubricante"],t:"2–6 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Partes móviles del generador"]},
+"E005-reg":{fp:"Regulador de voltaje del GAUX con falla de regulación",desc:"El GAUX gira pero genera tensión incorrecta.",paso:["Medir la tensión de salida del GAUX en los bornes (debe ser 105-115V DC).","Si fuera de rango: ajustar el regulador.","Si no responde: reemplazar el regulador. Puede conmutar al circuito B."],her:["Multímetro","Regulador de repuesto"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"E005-sin":{fp:"Generador auxiliar no genera tensión — falla interna",desc:"El GAUX gira pero no produce tensión.",paso:["Medir la resistencia del devanado de campo del GAUX.","Verificar el estado de las escobillas y anillos rozantes.","Inspeccionar el devanado de armadura con megóhmetro.","Si hay falla interna: programar reparación de armadura o reemplazo del GAUX. Ver IPT-CRRC-ME-MA-01."],her:["Megóhmetro 1000V","Multímetro","Papel lija 400"],t:"4–12 hs",lock:true,rsk:["BLOQUEO REQUERIDO","VOLTAJES en terminales del generador"]},
+"E006-noc":{fp:"Contactor no cierra — falla mecánica o de mando",desc:"Contactor no responde a la señal de cierre.",paso:["Con todo apagado: revisar el mecanismo del contactor (atascos, resortes).","Verificar los microswitch auxiliares del contactor (confirman estado cerrado/abierto).","Medir la bobina del contactor: resistencia nominal ~240Ω ± 10%.","Si la bobina está quemada (resistencia infinita): reemplazar el contactor.","Reiniciar el sistema y volver a probar. Opción: anular MT desde pantalla IDU y continuar a EDS."],her:["Multímetro digital","Contactor de repuesto","Llave 13mm"],t:"2–5 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Verificar ausencia de tensión antes de trabajar en el contactor"]},
+"E006-noa":{fp:"Contactor no abre — contactor pegado o falla en mando de apertura",desc:"El contactor queda cerrado después de recibir señal de apertura.",paso:["Con todo apagado: revisar si los contactos principales están pegados (soldados).","Si los contactos están pegados: daño grave — reemplazar inmediatamente.","Si no están pegados: verificar el circuito de apertura del mando.","Revisar el relé de apertura y su señal desde el LSC32."],her:["Multímetro digital","Contactor de repuesto","Llave 13mm"],t:"2–5 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Contactor pegado puede significar alto voltaje presente — verificar con detector no contacto"]},
+"E007-cab":{fp:"Sensor de incendio en gabinete de cabina disparado",desc:"El sensor detectó humo o temperatura elevada en el área de control.",paso:["Verificar que NO hay humo visible ni olor a quemado en el gabinete.","Si hay evidencia de incendio: activar extintor y evacuar según protocolo de emergencia.","Si es falsa alarma: limpiar el sensor con aire seco comprimido.","Revisar si hay cableado sobrecalentado o elemento con temperatura anormal.","Resetear la alarma desde el LSC32 después de verificar la seguridad."],her:["Extintor (si corresponde)","Aire seco comprimido","Termómetro infrarrojo"],t:"30 min–variable",lock:false,rsk:["RIESGO DE INCENDIO — evaluar antes de resetear","Cortar energía al gabinete si hay evidencia de quemado"]},
+"E007-mot":{fp:"Sensor de incendio en compartimiento del motor disparado",desc:"El sensor detectó temperatura elevada cerca del motor.",paso:["NO ingresar al compartimiento sin verificar ausencia de fuego.","Si hay fuego: activar el extintor fijo de la locomotora desde cabina.","Si no hay fuego: verificar si el motor está en sobretemperatura.","Inspeccionar si hay pérdidas de combustible o aceite en contacto con superficies calientes.","Después de descartar emergencia: limpiar el sensor y resetear la alarma."],her:["Extintor fijo de locomotora (desde cabina)","Termómetro infrarrojo"],t:"Variable",lock:false,rsk:["RIESGO CRÍTICO DE INCENDIO — protocolo de emergencia primero"]},
+"E007-ns":{fp:"Alarma de incendio — origen no identificado",desc:"No se puede determinar dónde está el sensor disparado.",paso:["Evaluar visualmente el exterior de la locomotora: buscar humo, llamas o olor.","Seguir protocolo de emergencia si no se puede descartar fuego real.","Contactar al Centro de Control (CLC) inmediatamente."],her:["Radio de comunicación","Extintor"],t:"Variable",lock:false,rsk:["RIESGO CRÍTICO — tratar como emergencia real hasta descartarlo"]},
+"E008-c1":{fp:"Falla en contactor del compresor 1 (código 066 o 067)",desc:"El contactor del compresor 1 no cierra o no abre correctamente.",paso:["Apagar y encender la llave del compresor 1 desde el panel.","Con todo apagado: revisar atascos y microswitch auxiliares del contactor.","Verificar el movimiento del contactor a mano: debe moverse suavemente.","Medir la bobina del contactor con multímetro.","Reiniciar el sistema y volver a probar."],her:["Multímetro digital","Destornillador","Contactor de repuesto"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"E008-c2":{fp:"Falla en contactor del compresor 2 (código 068 o 069)",desc:"Mismo procedimiento que para el compresor 1.",paso:["Apagar y encender la llave del compresor 2.","Con todo apagado: revisar atascos y microswitch auxiliares.","Medir la bobina del contactor. Reiniciar y probar."],her:["Multímetro digital","Contactor de repuesto"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"E008-amb":{fp:"Ambos compresores con falla de contactor — falla en circuito de control común",desc:"Fallo simultáneo sugiere problema en el circuito de control común.",paso:["Verificar el fusible del circuito de control de compresores.","Verificar el relé de habilitación de compresores.","Si ambos contactores no tienen tensión en la bobina: buscar la falla en el circuito de mando.","Revisar si el LSC32 está inhibiendo los compresores por una falla de prioridad."],her:["Multímetro digital","Fusibles de repuesto","Relé de repuesto"],t:"2–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F001-pres":{fp:"Presión insuficiente en depósito principal (MR/DP)",desc:"Sin presión adecuada el CCBII no puede aplicar freno correctamente.",paso:["Verificar que el compresor KB SL20 esté en marcha.","Revisar la válvula de descarga del compresor: debe cerrar al llegar a la presión de corte.","Escuchar pérdidas de aire audibles en el depósito o tuberías.","Conectar fuente de aire externa si está disponible.","No mover la locomotora hasta alcanzar presión mínima de operación (7 bar)."],her:["Manómetro de prueba","Fuente de aire externo (si disponible)","Agua jabonosa"],t:"30–90 min",lock:false,rsk:["Sistema neumático a presión — liberar antes de intervenir en tuberías"]},
+"F001-bpcp":{fp:"Falla en módulo BPCP del sistema CCBII",desc:"El módulo principal del freno detectó una falla interna.",paso:["Consultar IPT-CRRC-F-MA-05 para el código activo de la autoprueba.","Intentar reset del módulo BPCP: ciclo de apagado/encendido del sistema de freno.","Si persiste: extraer el módulo BPCP y limpiar la placa con aire seco.","Inspeccionar conectores de señal (corrosión, pines doblados).","Reemplazar el módulo si está dañado. Calibrar según IPT-CRRC-F-MA-09.","Realizar autoprueba CCBII completa antes de retornar al servicio."],her:["IPT-CRRC-F-MA-05","Módulo BPCP de repuesto","Aire comprimido seco","IPT-CRRC-F-MA-09"],t:"2–6 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Aplicar calzas en ruedas antes de intervenir el sistema de freno"]},
+"F001-manga":{fp:"Manga de freno dañada o conector con fuga",desc:"Frenado desigual en el tren indica pérdida en una manga o conector entre vehículos.",paso:["Recorrer el tren inspeccionando mangas de freno y sus conexiones.","Usar agua jabonosa para detectar pérdidas.","Reemplazar la manga dañada según IPT-MR-F-RE-01.","Verificar que las llaves de extremo de vagón estén abiertas en toda la formación.","Realizar prueba de freno continuo de todo el tren antes de partir."],her:["Manga de freno de repuesto","Agua jabonosa","Llave de corte de manga","Llave 30mm","IPT-MR-F-RE-01"],t:"1–3 hs",lock:false,rsk:["Sistema neumático a presión — cerrar llaves de extremo antes de intervenir mangas"]},
+"F001-valv":{fp:"Válvula de freno con pérdida",desc:"Pérdida de aire audible en el área de la válvula distribuidor.",paso:["Identificar exactamente la válvula con pérdida.","Si es CQLB-A (bocina/purga): seguir IPT-CRRC-F-MA-03.","Si es CQSS-A (arenero): seguir IPT-CRRC-F-MA-04.","Si es CQJZ-A (freno emergencia): seguir IPT-CDD5-F-MA-01.","Reemplazar los sellos de la válvula con el kit correspondiente."],her:["Kit de sellos de válvulas","Llave de vaso 17-27mm","Grasa de silicona","Procedimientos IPT correspondientes"],t:"1–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Despresurizar completamente la sección antes de abrir la válvula"]},
+"F001-cal":{fp:"Transductores del CCBII descalibrados",desc:"El sistema aplica freno pero con menor fuerza de la esperada.",paso:["Seguir el procedimiento de calibración IPT-CRRC-F-MA-09.","Usar manómetros de referencia calibrados para verificar las lecturas.","Ajustar el offset y ganancia de cada transductor según el procedimiento.","Realizar autoprueba CCBII completa al finalizar."],her:["Manómetros de referencia calibrados","Laptop con software CCBII","IPT-CRRC-F-MA-09"],t:"2–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Calzas en ruedas durante la calibración"]},
+"F002-aceite":{fp:"Nivel de aceite del compresor KB bajo",desc:"Compresor opera sin lubricación — riesgo de daño grave.",paso:["APAGAR el compresor inmediatamente.","Medir el nivel según IPT-CRRC-F-MA-08.","Completar con aceite aprobado para compresor KB SL20.","NO arrancar hasta que el nivel esté entre MIN y MAX.","Investigar la causa de la pérdida de aceite."],her:["Aceite compresor KB SL20 aprobado","Embudo limpio","IPT-CRRC-F-MA-08"],t:"30–60 min",lock:true,rsk:["BLOQUEO REQUERIDO para agregar aceite con el compresor parado"]},
+"F002-rod":{fp:"Rodamientos del compresor KB deteriorados",desc:"Ruidos metálicos indican desgaste de rodamientos internos.",paso:["PARAR el compresor inmediatamente al detectar ruidos metálicos.","Programar mantenimiento semipesado según IPT-CRRC-F-SE-01.","Desmontar el compresor e inspeccionar internamente.","Medir holgura de rodamientos según manual KB SL20.","Reemplazar rodamientos fuera de especificación. Rearmar con aceite nuevo."],her:["Kit de rodamientos KB SL20","Extractor de rodamientos","Prensa hidráulica","IPT-CRRC-F-SE-01"],t:"8–16 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Despresurizar totalmente antes de desmontar"]},
+"F002-filt":{fp:"Filtros de aceite del compresor obstruidos",desc:"Filtros saturados generan contrapresión excesiva.",paso:["Seguir el protocolo IPT-REP-F-MA-01.","Cambiar filtro de aceite y filtro separador de aceite.","Completar el nivel de aceite al terminar el cambio.","Arrancar el compresor y verificar que alcanza presión de trabajo."],her:["Filtro de aceite KB SL20","Filtro separador KB SL20","Aceite compresor","Llave de filtros","IPT-REP-F-MA-01"],t:"1–2 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F002-fuga":{fp:"Pérdidas de aire en el sistema neumático",desc:"Fugas en el circuito hacen que la presión no se mantenga.",paso:["Presurizar el sistema a la presión nominal.","Apagar el compresor y observar la caída de presión durante 10 minutos.","Recorrer toda la cañería con agua jabonosa mientras el sistema está presurizado.","Reparar empezando por las pérdidas más grandes.","Probar hasta que la caída sea < 0.2 bar en 10 minutos."],her:["Agua jabonosa en spray","Llave de cañería 17-32mm","Racores y niples de repuesto","Teflón"],t:"2–8 hs",lock:false,rsk:["Sistema neumático a presión — liberar secciones antes de intervenir"]},
+"F002-valv":{fp:"Válvulas de descarga del compresor desgastadas",desc:"Las válvulas de lámina no sellan correctamente.",paso:["Acceder a la culata del compresor KB SL20.","Extraer las válvulas de descarga e inspeccionarlas.","Reemplazar con válvulas originales KB si presentan daño.","Al reinstalar: usar juntas nuevas y apretar al torque especificado."],her:["Kit de válvulas KB SL20","Torquímetro","Destornillador plano","Llave 13-17mm"],t:"4–6 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Despresurizar completamente antes de abrir la culata"]},
+"F003-bpcp":{fp:"Falla en módulo BPCP del CCBII (autoprueba código 1205-1212)",desc:"Módulo principal del freno neumático con falla.",paso:["Consultar IPT-CRRC-F-Q-01 para el procedimiento completo del módulo BPCP.","Identificar el sub-código exacto (1205, 1206, 1207, 1208, 1209, 1210, 1211 o 1212).","Realizar reset y autoprueba.","Si persiste: reemplazar la placa de control del BPCP.","Calibrar según IPT-CRRC-F-MA-09 después del reemplazo."],her:["IPT-CRRC-F-Q-01","Módulo BPCP repuesto","Laptop con software CCBII","IPT-CRRC-F-MA-09"],t:"2–6 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Calzas en ruedas durante la intervención"]},
+"F003-ercp":{fp:"Falla en módulo ERCP del CCBII (autoprueba código 1102-1107)",desc:"Módulo de control del depósito de equilibrio con falla.",paso:["Consultar IPT-CRRC-F-Q-03 para el procedimiento del módulo ERCP.","Sub-código 1102: mal funcionamiento AW-4.","Sub-código 1107: pérdida en circuito MVER.","Controlar posibles pérdidas de aire en el colector de la ERCP.","Reset y autoprueba. Reemplazar el módulo si la falla persiste."],her:["IPT-CRRC-F-Q-03","Módulo ERCP repuesto"],t:"2–5 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F003-20cp":{fp:"Falla en módulo 20CP del CCBII (autoprueba código 1301-1303)",desc:"Módulo de control de la tubería de 20 PSI con falla.",paso:["Consultar IPT-CRRC-F-Q-02 para el procedimiento del módulo 20CP.","Sub-código 1301: falla del nodo de control 20CP o mal funcionamiento AW-4.","Sub-código 1303: falla MVLT o pérdida en tubería 20.","Controlar posibles pérdidas en la tubería 20 y en el colector.","Reemplazar el módulo si la falla persiste."],her:["IPT-CRRC-F-Q-02","Módulo 20CP repuesto"],t:"2–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F003-1316":{fp:"Falla en módulo 13CP o 16CP del CCBII (autoprueba código 1401-1600)",desc:"Módulos de control del cilindro de freno con falla.",paso:["Consultar IPT-CRRC-F-Q-04 para el módulo BCCP.","Sub-código 1401 (13CP): mal funcionamiento en control del freno 13/BO.","Sub-código 1503-1600 (16CP): falla en el nodo de control 16 o en el cilindro de freno.","Calibrar 16T y BCT antes de reemplazar módulos.","Controlar posibles pérdidas en líneas BC y en el colector.","Reemplazar el módulo afectado si la falla persiste."],her:["IPT-CRRC-F-Q-04","Módulos 13CP / 16CP de repuesto","IPT-CRRC-F-MA-09"],t:"3–6 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F004-boc":{fp:"Falla en válvula CQLB-A o circuito eléctrico de bocina",desc:"La bocina neumática no recibe señal o la válvula solenoide no abre.",paso:["Verificar presión en la entrada de la válvula CQLB-A (debe ser ≥ 5 bar).","Medir tensión en el conector del solenoide al accionar el botón de bocina (debe ser 24V).","Si hay tensión pero no actúa: válvula solenoide trabada — limpiar o reemplazar. Ver IPT-CRRC-F-MA-03.","Si no hay tensión: rastrear el circuito del botón de bocina hasta el relé de control."],her:["Multímetro digital","IPT-CRRC-F-MA-03","Válvula CQLB-A de repuesto","Llave 13mm"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F004-are":{fp:"Sistema de arenero obstruido o válvula CQSS-A con falla",desc:"La arena no fluye — tobera obstruida o válvula no abre.",paso:["Verificar nivel de arena en los depósitos del bogie.","Si hay arena pero no sale: inspeccionar la tobera — puede estar obstruida.","Limpiar la tobera con aire comprimido a baja presión.","Verificar la válvula CQSS-A según IPT-CRRC-F-MA-04.","Si la arena está húmeda: vaciar el depósito, secar y rellenar con arena seca."],her:["Aire comprimido","IPT-CRRC-F-MA-04","Arena para ferrocarriles seca"],t:"1–2 hs",lock:false,rsk:["No colocar la mano frente a la tobera al aplicar aire comprimido"]},
+"F004-amb":{fp:"Falla en suministro de 24V al circuito auxiliar — bocina + arenero",desc:"Si ambos fallan juntos, lo más probable es un fusible o relé común.",paso:["Revisar el fusible del circuito de auxiliares neumáticos en el tablero de distribución.","Verificar el relé de control de auxiliares neumáticos.","Si el fusible está cortado: identificar cortocircuito antes de reponer.","Medir bobina del relé con multímetro (resistencia nominal ~240Ω)."],her:["Multímetro digital","Fusibles de repuesto","Relé de repuesto 24V"],t:"1–2 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F005-ipm":{fp:"Falla IPM ERCN (código 001) — pérdida de comunicación LON con nodo ERCP",desc:"El IPM perdió comunicación con el nodo ERCN durante 4 segundos.",paso:["Asegurarse de que el cable LON en los EBV, EPCU y ERCP estén correctamente ubicados.","Activar la energía en el interruptor automático del freno de aire.","Si la luz amarilla en el nodo ERCP titila: recargar el software del nodo.","Si la luz roja permanece encendida luego del ciclo de energía: reemplazar la ERCP."],her:["Cable LON de repuesto","PC con software CCBII","Módulo ERCP de repuesto"],t:"1–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F005-ercp":{fp:"Falla ERCP / AW4 (código 002) — presión ER fuera de rango",desc:"La presión del depósito equilibrante está fuera de ±35 kPa en 10 segundos.",paso:["Realizar la autoevaluación ER desde el panel de freno.","Si la autoevaluación es aprobada: el interruptor automático despeja el modo de respaldo.","Controlar pérdidas en el colector, depósito ER o mangueras.","Si la falla persiste: reemplazar la ERCP."],her:["IPT-CRRC-F-MA-05","Módulo ERCP de repuesto"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Calzas en ruedas"]},
+"F005-ert":{fp:"Falla ERT (código 003) — transductor ER con voltaje fuera de rango",desc:"El transductor del depósito equilibrante tiene voltaje de salida > 4.5V o < 0.5V.",paso:["Puede utilizarse como locomotora de conducción en modo de respaldo hasta el próximo mantenimiento.","Activar la energía en el interruptor automático del freno de aire.","Reemplazar el ERCP en el próximo centro de mantenimiento."],her:["Módulo ERCP de repuesto"],t:"1–2 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F005-mrt":{fp:"Falla MRT (código 004) — transductor MR con falla",desc:"El transductor del depósito principal tiene voltaje fuera de rango o sin señal.",paso:["Puede utilizarse en modo de respaldo hasta el próximo mantenimiento.","Activar la energía en el interruptor automático del freno de aire.","Reemplazar el ERCP en el próximo centro de mantenimiento."],her:["Módulo ERCP de repuesto"],t:"1–2 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F006-bpt":{fp:"Falla BPT (código 010) — transductor BP fuera de rango",desc:"El transductor de tubería de freno BP tiene voltaje de salida fuera de rango.",paso:["El sistema operará con transductor de respaldo.","Activar la energía en el interruptor automático del freno de aire.","Si persiste luego de encender el interruptor automático: reemplazar el BPCP."],her:["Módulo BPCP de repuesto","IPT-CRRC-F-Q-01"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F006-mv53":{fp:"MV53 desenergizado abierto (código 014) — pérdida de continuidad",desc:"Falla en el circuito de la electroválvula MV53.",paso:["Apagar el interruptor automático del freno de aire.","Utilizar el rastreo en respaldo neumático.","Reemplazar el BPCP en el próximo centro de mantenimiento."],her:["Módulo BPCP de repuesto"],t:"1–2 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F006-ipm":{fp:"Falla IPM BPCN (código 016) — pérdida de comunicación LON con nodo BPCP",desc:"El IPM perdió comunicación con el nodo BPCN durante 4 segundos.",paso:["Verificar el cable LON en EBV, EPCU y BPCP.","Activar la energía en el interruptor automático del freno de aire.","Si luz amarilla en BPCP titila: recargar el software.","Si luz roja permanece: reemplazar la BPCP."],her:["Cable LON de repuesto","PC con software CCBII","Módulo BPCP de repuesto"],t:"1–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F006-mvem":{fp:"MVEM energizado abierto (código 017) — retroalimentación de salida energizada",desc:"Falla en la electroválvula de emergencia MVEM.",paso:["Si el sistema está en emergencia: apagar el interruptor automático del freno de aire.","Intentar utilizar el rastreo en respaldo neumático.","Reemplazar el BPCP en el próximo centro de mantenimiento."],her:["Módulo BPCP de repuesto"],t:"1–2 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F007-13cp":{fp:"Falla en módulo 13CP (códigos 025-031)",desc:"Módulo de control del freno de 13 PSI con falla.",paso:["Consultar IPT-CRRC-F-Q-04.","Código 025 (MV13S energizado abierto): verificar si la locomotora está liberada; si es así, apagar el interruptor automático.","Código 026 (MV13S desenergizado cerrado): puede usarse en modo CONDUCCIÓN o RASTREO.","Código 031 (Falla 13CN): verificar cables LON y activar energía en el interruptor automático.","Reemplazar el módulo 13CP en el próximo mantenimiento."],her:["IPT-CRRC-F-Q-04","Módulo 13CP de repuesto"],t:"2–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F007-16cp":{fp:"Falla en módulo 16CP (códigos 032-052)",desc:"Módulo de control del freno de 16 PSI con falla.",paso:["Consultar IPT-CRRC-F-Q-04.","Código 032-033 (MVERBU): se puede usar en modo de respaldo; activar energía en el interruptor automático.","Código 036-039 (Falla 16CP / transductores): realizar autoevaluación 16.","Código 049 (Falla BCT): usar en rastreo hasta el mantenimiento.","Reemplazar el módulo 16CP si la falla persiste."],her:["IPT-CRRC-F-Q-04","Módulo 16CP de repuesto"],t:"2–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F007-20cp":{fp:"Falla en módulo 20CP (códigos 055-062)",desc:"Módulo de control de la tubería de 20 PSI con falla.",paso:["Consultar IPT-CRRC-F-Q-02.","Código 055 (Falla 20CP AW4): realizar autoevaluación 20; si aprobada, el interruptor despeja el respaldo.","Código 056 (Falla 20T): puede usar en modo CONDUCCIÓN o RASTREO con ligera reducción de BC.","Código 062 (Falla 20CN): asegurarse que el cable LON en las 13CP esté ubicado correctamente.","Reemplazar el módulo 20CP si la falla persiste."],her:["IPT-CRRC-F-Q-02","Módulo 20CP de repuesto"],t:"2–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"F008-manga":{fp:"Pérdida de aire en manga de freno entre vehículos",desc:"Manguera dañada o conector de acoplamiento con pérdida.",paso:["Cerrar las llaves de extremo (lado afectado) antes de intervenir.","Inspeccionar la manga: buscar cortes, desgaste o empalmes dañados.","Reemplazar la manga según IPT-MR-F-RE-01.","Verificar los conectores de acoplamiento: deben sellar correctamente.","Abrir las llaves de extremo gradualmente y verificar sin pérdidas."],her:["Manga de freno de repuesto","Llave de manguera de freno","IPT-MR-F-RE-01"],t:"1–2 hs",lock:false,rsk:["Cerrar llaves de extremo antes de intervenir — sistema a presión"]},
+"F008-valv":{fp:"Pérdida de aire en válvulas de la locomotora",desc:"Válvula con pérdida interna o en sellos.",paso:["Identificar la válvula con pérdida usando agua jabonosa.","Consultar el procedimiento según la válvula afectada: IPT-CRRC-F-MA-03, F-MA-04 o IPT-CDD5-F-MA-01.","Despresurizar el sistema neumático en la zona antes de intervenir.","Reemplazar los sellos y probar con presión nominal."],her:["Kits de sellos de válvulas","Llave de vaso 17-27mm","Grasa de silicona","Procedimientos IPT correspondientes"],t:"1–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Despresurizar totalmente la sección antes de abrir la válvula"]},
+"F008-can":{fp:"Pérdida de aire en cañería o conexiones internas",desc:"Uniones, racores o cañería con pérdida interna en la locomotora.",paso:["Con el sistema presurizado, aplicar agua jabonosa en todas las uniones y racores.","Marcar todos los puntos con pérdida.","Despresurizar el sistema antes de intervenir.","Reemplazar racores, niples o tramos de cañería según corresponda.","Probar hasta que la caída sea < 0.2 bar en 10 minutos con compresor parado."],her:["Agua jabonosa","Racores y niples de repuesto","Llave de cañería 17-32mm","Teflón"],t:"2–6 hs",lock:false,rsk:["Despresurizar antes de intervenir en conexiones con presión"]},
+"T001-ruedas":{fp:"Planas o desgaste irregular en ruedas",desc:"Golpeteo rítmico proporcional a la velocidad — firma característica de planas.",paso:["Detener e inspeccionar visualmente las ruedas.","Medir la plana con regla y galga: si > 5mm de profundidad → fuera de servicio inmediato.","Medir el perfil de ruedas con galga: verificar peralte, garganta y ancho de llanta.","Si planas < 5mm: puede continuar con velocidad reducida hasta el próximo mantenimiento.","Si supera el límite: programar torneado de ruedas en torno de foso."],her:["Galga de perfil de rueda","Regla de medición de planas","Linterna de inspección"],t:"1–2 hs inspección",lock:true,rsk:["BLOQUEO REQUERIDO — calzas en ruedas durante la inspección","Verificar freno de estacionamiento aplicado"]},
+"T001-amor":{fp:"Amortiguador de bogie deteriorado o roto",desc:"Golpeteo no exactamente proporcional a la velocidad — amortiguador con falla.",paso:["Inspeccionar visualmente todos los amortiguadores del bogie afectado.","Verificar si hay pérdida de aceite en el vástago del amortiguador.","Comprimir manualmente: debe tener resistencia uniforme sin golpes secos.","Medir la longitud: si fuera de tolerancia ±3mm → reemplazar.","Reemplazar según IPT-CDD6-B-RE-01 (amortiguador J2H50-20-02) o IPT-CDD6-B-RE-02."],her:["IPT-CDD6-B-RE-01 o RE-02","Torquímetro","Llave 24-32mm","Polipasto","Amortiguador de repuesto"],t:"4–8 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Calzas en ruedas — trabajar debajo del bogie"]},
+"T001-rod":{fp:"Rodamientos de eje con desgaste o daño",desc:"Ruido continuo de tipo rodamiento en los bogies.",paso:["Verificar temperatura de las cajas de grasa con termómetro infrarrojo (normal < 70°C).","Una caja > 90°C indica rodamiento en falla.","PARAR la locomotora inmediatamente si alguna caja supera 100°C.","Programar inspección y reemplazo de rodamiento en taller.","Revisar nivel y tipo de grasa (grasa para rodamientos ferroviarios)."],her:["Termómetro infrarrojo","Grasa para rodamientos ferroviarios"],t:"Inspección: 30 min. Reemplazo: 12–24 hs.",lock:true,rsk:["BLOQUEO REQUERIDO","Rodamientos calientes — guantes de alta temperatura"]},
+"T001-via":{fp:"Posible causa externa — estado de la vía",desc:"La vibración puede originarse en la vía, no en la locomotora.",paso:["Comparar el comportamiento en diferentes tramos de vía.","Si la vibración desaparece en otra vía: el problema es de infraestructura. Reportar a la gerencia de vía.","Si persiste en todas las vías: continuar con diagnóstico de la locomotora.","Registrar el tramo kilométrico donde se detecta la vibración."],her:["Registro de incidencias","GPS / kilómetro de vía"],t:"30 min",lock:false,rsk:[]},
+"T002-cierre":{fp:"Mecanismo de cierre del enganche deteriorado o fuera de ajuste",desc:"El enganche tipo 100 no cierra por desgaste del trompo o del gancho.",paso:["Inspeccionar el mecanismo de cierre según IPT-CRRC-A-R2-01.","Medir el desgaste del trompo: si el desgaste es > 5mm → reemplazar.","Verificar el resorte de retención del cierre: debe tener tensión suficiente.","Lubricar el mecanismo de cierre con grasa de litio.","Probar el enganche manualmente antes de la maniobra."],her:["IPT-CRRC-A-R2-01","Vernier","Grasa de litio","Llave 17-19mm"],t:"2–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Calzas en ruedas durante la intervención"]},
+"T002-apertura":{fp:"Enganche se abre durante la marcha — seguro desgastado",desc:"El enganche no retiene por vibración — el seguro está desgastado.",paso:["PARAR el tren de inmediato. NO continuar operación hasta reparar.","Inspeccionar el seguro de retención según IPT-CRRC-A-R2-01.","Reemplazar el seguro y el resorte de retención.","Verificar la alineación del enganche con el material acoplado."],her:["IPT-CRRC-A-R2-01","Piezas de seguro de repuesto","Llave 17mm"],t:"2–3 hs",lock:true,rsk:["PARAR INMEDIATO — riesgo de tren partido","BLOQUEO REQUERIDO para la reparación"]},
+"T002-amor":{fp:"Amortiguador del enganche tipo 100 con falla",desc:"El amortiguador absorbe impactos; si falla transmite cargas al bogie.",paso:["Seguir procedimiento IPT-CRRC-A-R2-02 para el reemplazo del amortiguador.","Verificar si hay deformación permanente o pérdida de fluido.","Reemplazar el amortiguador y verificar el torque de los pernos de fijación."],her:["IPT-CRRC-A-R2-02","Amortiguador de repuesto","Torquímetro","Polipasto 2T"],t:"3–5 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"T002-yugo":{fp:"Yugo o pasador del enganche con daño o desgaste",desc:"Daño estructural en el yugo o el agujero del pasador.",paso:["Si hay fisura en el yugo: PARAR OPERACIÓN inmediatamente.","Seguir IPT-CRRC-A-R2-03 para reparación de yugo.","Si el agujero del pasador está desgastado: seguir IPT-CRRC-A-R2-04.","La reparación puede requerir soldadura calificada o reemplazo completo del conjunto."],her:["IPT-CRRC-A-R2-03","IPT-CRRC-A-R2-04","Equipo de soldadura homologado","Vernier"],t:"8–24 hs",lock:true,rsk:["PARAR OPERACIÓN — riesgo de desenganche","BLOQUEO REQUERIDO","Soldadura requiere personal certificado"]},
+"T003-eje":{fp:"Eje del sensor de velocidad PE dañado",desc:"El eje del sensor presenta daño físico.",paso:["Seguir procedimiento IPT-CRRC-E-RE-01 (Reparación de eje de sensor de velocidad PE).","Evaluar si el eje puede rectificarse o debe reemplazarse.","Al reinstalar: verificar el entreentro (air gap) con galga de láminas (1.0 a 1.5 mm).","Probar la señal del sensor con el LSC32 en movimiento lento."],her:["IPT-CRRC-E-RE-01","Galga de láminas","Sensor PE de repuesto","Multímetro"],t:"3–8 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Calzas en ruedas"]},
+"T003-cable":{fp:"Cable o conector del sensor de velocidad con falla",desc:"El eje está bien pero no hay señal — problema en el cableado.",paso:["Inspeccionar el cable del sensor desde el sensor hasta la caja de conexiones del bogie.","Verificar que el cable no esté pinchado, aplastado o con el aislamiento dañado.","Medir continuidad de cada conductor del cable.","Reemplazar el cable o el conector si hay falla.","Asegurar el cable con las bridas originales sin tensión mecánica."],her:["Multímetro digital","Cable de señal de repuesto","Conector de sensor","Bridas plásticas"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"T003-emi":{fp:"Interferencia electromagnética en señal del sensor de velocidad",desc:"Señal errática puede ser causada por campos de los motores de tracción.",paso:["Verificar que la pantalla del cable del sensor esté conectada a tierra en UN solo extremo.","Inspeccionar que el cable no esté paralelo a cables de potencia (mín. 150mm de separación).","Instalar ferrita en el cable del sensor si el problema persiste.","Verificar la puesta a tierra del sensor (chasis del bogie)."],her:["Anillo de ferrita","Bridas de separación","Multímetro"],t:"1–2 hs",lock:false,rsk:[]},
+"T003-conf":{fp:"Parámetro de configuración del sensor de velocidad en el LSC32",desc:"La señal es correcta pero el LSC32 muestra un valor diferente.",paso:["Acceder a la configuración del LSC32 (menú de parámetros de sensores).","Verificar el número de dientes de la corona (pulsos por revolución).","Si el parámetro es incorrecto: corregir con PC de configuración LSC32.","Verificar la velocidad en un tramo con señalización para contrastar."],her:["PC con software LSC32","Manual de parámetros LSC32"],t:"1–2 hs",lock:false,rsk:[]},
+"T004-uno":{fp:"Alta temperatura en un motor de tracción — ventilación obstruida o falla en bobinado",desc:"Código 070-073 o 156/157 indica sobrecalentamiento en un MT específico.",paso:["Identificar el número del motor afectado por el código.","Inspeccionar el conducto de ventilación del motor afectado: buscar obstrucciones.","Medir la resistencia de aislamiento del motor con megóhmetro 500V.","Si el aislamiento es correcto: programar inspección interna del motor.","Si el aislamiento es bajo: ver procedimiento de falla de aislamiento (E003-ais)."],her:["Megóhmetro 500V","Termómetro infrarrojo","Aire comprimido para limpiar ductos"],t:"2–6 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Motor caliente — esperar enfriamiento antes de inspeccionar"]},
+"T004-todos":{fp:"Alta temperatura en todos los motores — falla en ventilación general",desc:"Temperatura elevada en todos los MT sugiere falla en el sistema de ventilación de bogies.",paso:["Verificar que los ventiladores de enfriamiento de los bogies estén funcionando.","Inspeccionar los ductos de ventilación de ambos bogies.","Limpiar todos los filtros de ventilación de los motores de tracción.","Revisar el motor del ventilador de bogie y su relé de control.","Reducir la carga de tracción hasta resolver el problema."],her:["Aire comprimido","Termómetro infrarrojo","Multímetro"],t:"2–5 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"T004-noid":{fp:"Alta temperatura en motor de tracción — motor no identificado",desc:"No se puede determinar cuál motor tiene la temperatura elevada.",paso:["Usar termómetro infrarrojo para medir temperatura de carcasa de cada motor en los bogies.","El motor más caliente es el afectado.","Proceder con el diagnóstico según T004-uno."],her:["Termómetro infrarrojo"],t:"30 min inspección",lock:true,rsk:["BLOQUEO REQUERIDO","Motores calientes — guantes de alta temperatura"]},
+"T005-sensor":{fp:"Sensor de velocidad PE con falla — código 117 activo",desc:"El LSC32 muestra código 117 y el velocímetro digital presenta oscilaciones o lectura errática.",paso:["Confirmar que el código 117 está activo en la pantalla IDU del LSC32.","Detener la locomotora en un lugar seguro antes de inspeccionar el sensor.","Localizar el sensor de velocidad PE en el bogie afectado (hay uno por bogie, ubicado en el eje).","Inspeccionar visualmente el eje del sensor PE: verificar si presenta doblez, corrosión, desgaste o holgura excesiva.","Con galga de láminas medir el entreentro (air gap) entre la punta del sensor y la corona dentada: debe estar entre 1.0 y 1.5mm.","Inspeccionar el cable del sensor desde el sensor hasta la caja de conexiones del bogie: no debe estar pinchado, aplastado ni con aislamiento dañado.","Medir continuidad de cada conductor del cable con multímetro: verificar que no hay rotura interna.","Inspeccionar el conector del sensor: los pines no deben estar oxidados, doblados ni con holgura.","Si el eje del sensor tiene daño físico: seguir el procedimiento de reparación IPT-CRRC-E-RE-01.","Si el cableado tiene rotura: reemplazar el cable o el conector según el caso.","Si el entreentro está fuera de especificación: ajustarlo desplazando el soporte del sensor.","Después de la reparación: probar en movimiento lento (< 10 km/h) y verificar que el velocímetro muestra lecturas estables."],her:["Galga de láminas (rango 0-3mm)","Multímetro digital","IPT-CRRC-E-RE-01","Sensor PE de repuesto (si corresponde)","Cable de señal de repuesto","Bridas plásticas para asegurar el cable"],t:"2–6 hs",lock:true,rsk:["BLOQUEO REQUERIDO — calzas en ruedas durante la inspección","Verificar que el freno de estacionamiento esté aplicado antes de trabajar en el bogie"]},
+"T005-cal":{fp:"Calibración del velocímetro fuera de especificación",desc:"La alarma de sobrevelocidad se activa sin velocidad real — problema de calibración.",paso:["Verificar el parámetro de velocidad máxima en el LSC32 (debe ser 81 km/h).","Comparar la lectura del velocímetro con un GPS calibrado.","Si hay diferencia: recalibrar el parámetro de pulsos por revolución en el LSC32.","Consultar IPT-CRRC-MCT-MA-01 para los parámetros de configuración."],her:["PC con software LSC32","GPS calibrado","IPT-CRRC-MCT-MA-01"],t:"1–2 hs",lock:false,rsk:[]},
+"T005-real":{fp:"Velocidad real excesiva — freno insuficiente o falla de control de velocidad",desc:"La locomotora realmente superó los 81 km/h.",paso:["Reducir la velocidad inmediatamente al recibir la alarma.","Si código 081 (descarga): reponer PCS, llevar controller y TH a cero.","Observar el velocímetro en baja velocidad para confirmar funcionamiento.","Si el sistema de control no limitó correctamente: escalar al mantenimiento."],her:["Registro de eventos del LSC32"],t:"15 min",lock:false,rsk:["Reducir velocidad inmediatamente — riesgo operativo"]},
+"A001-elec":{fp:"Falla en circuito eléctrico del aire acondicionado",desc:"El compresor no intenta arrancar — falla eléctrica.",paso:["Revisar el fusible del circuito de A/C en el tablero de distribución auxiliar.","Verificar el relé de arranque del compresor del A/C.","Comprobar que el termostato de la cabina no esté en modo OFF.","Medir tensión en el conector del motor del compresor.","Consultar IPT-GM-CL-MA-01 para el procedimiento completo."],her:["Multímetro","Relé de repuesto","Fusibles de repuesto","IPT-GM-CL-MA-01"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"A001-comp":{fp:"Compresor del A/C con falla mecánica o de válvulas",desc:"El compresor arranca pero no genera diferencial de presión suficiente.",paso:["Verificar presión en la salida del compresor (lado de alta, debe ser 12-18 bar).","Si presión baja: el compresor tiene fuga interna o válvulas deterioradas.","Recuperar el refrigerante con máquina de recuperación antes de abrir el circuito.","Inspeccionar internamente el compresor o reemplazarlo.","Cargar con refrigerante homologado. Ver IPT-GM-CL-MA-01."],her:["Manómetros de servicio A/C","Máquina de recuperación de refrigerante","Compresor de repuesto","Refrigerante homologado","EPP guantes criogénicos"],t:"4–8 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Refrigerante a alta presión — EPP criogénico"]},
+"A001-gas":{fp:"Carga de refrigerante baja — posible fuga en el circuito",desc:"Presión del manómetro fuera de rango — el sistema perdió refrigerante.",paso:["Conectar manómetros en los puertos de servicio (alta y baja presión).","Realizar prueba de nitrógeno para localizar la fuga (presurizar con N2 seco a 15 bar).","Reparar la fuga encontrada.","Hacer vacío al circuito con bomba de vacío (mín. 500 micron) durante 30 min.","Cargar la cantidad exacta de refrigerante según la placa del equipo.","Ver IPT-GM-CL-MA-01."],her:["Manómetros de servicio","Bomba de vacío","Cilindro de nitrógeno seco","Refrigerante homologado","IPT-GM-CL-MA-01"],t:"3–6 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Nitrógeno y refrigerante a alta presión — EPP obligatorio"]},
+"A002-faro":{fp:"Lámpara o módulo LED de faros delanteros con falla",desc:"Los faros delanteros fallaron o la lámpara está quemada.",paso:["Verificar si la falla es en UN faro o en AMBOS.","Si es un faro: reemplazar la lámpara (consultar tipo y potencia en el manual).","Si son ambos: revisar el fusible del circuito de faros y el relé.","Para cambio a LED: seguir el procedimiento IPT-CRRC-E-RE-02.","Verificar la correcta orientación del haz de luz después del cambio."],her:["Lámpara de repuesto (tipo según especificación)","Fusibles","Relé de repuesto","IPT-CRRC-E-RE-02"],t:"30–90 min",lock:false,rsk:[]},
+"A002-int":{fp:"Fusible de luces interiores cortado o lámparas quemadas",desc:"Falla del circuito de 24V de iluminación interior de cabina.",paso:["Revisar el fusible del circuito de iluminación interior.","Reemplazar lámparas quemadas (tipo LED de 24V).","Si el fusible se corta repetidamente: buscar cortocircuito en el cableado.","Inspeccionar el interruptor de luces: puede tener contactos quemados."],her:["Fusibles 5A/10A 24V","Lámparas LED 24V de repuesto","Multímetro"],t:"30–60 min",lock:false,rsk:[]},
+"A002-maq":{fp:"Falla en luces del compartimiento del motor",desc:"Circuito de iluminación de trabajo con fusible cortado o lámparas dañadas.",paso:["Revisar el fusible correspondiente.","Reemplazar lámparas dañadas.","Verificar que los accesorios de las luminarias estén bien fijados (la vibración los afloja)."],her:["Lámparas de repuesto","Fusibles","Destornillador"],t:"30–60 min",lock:false,rsk:[]},
+"A002-fus":{fp:"Fusible principal de auxiliares cortado — múltiples circuitos afectados",desc:"Múltiples circuitos fallidos sugieren fusible o protección general.",paso:["Localizar el fusible o interruptor termomagnético del circuito auxiliar de 24V.","Si está disparado: esperar 5 min y resetear. Si vuelve a disparar: hay cortocircuito.","Desconectar los circuitos auxiliares uno por uno hasta encontrar el que produce el disparo.","Reparar el circuito en corto antes de volver a energizar."],her:["Multímetro","Fusibles de repuesto","Listado de circuitos auxiliares"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"A003-con":{fp:"Registrador no conectado o conector de locomotora con falla",desc:"Sin conexión física el registrador no puede grabar ni transmitir.",paso:["Verificar que el conector del registrador (MIOS o NRE) esté completamente insertado.","Inspeccionar los pines del conector: no deben estar doblados ni oxidados.","Verificar la alimentación de 24V en el conector de la locomotora con multímetro.","Consultar IPT-L-MCT-MA-02 para el diagrama de conexiones."],her:["Multímetro","IPT-L-MCT-MA-02","Conector de repuesto"],t:"30–90 min",lock:false,rsk:[]},
+"A003-t":{fp:"Reloj interno del registrador descalibrado",desc:"Error de sincronización — batería de respaldo descargada.",paso:["Seguir el procedimiento de seteo de hora IPT-L-MCT-MA-04 (Instructivo seteo NALISYS).","Sincronizar la fecha y hora del registrador con una fuente confiable.","Reemplazar la batería de respaldo si la hora se pierde al desconectar la locomotora."],her:["PC con software NALISYS","IPT-L-MCT-MA-04","Batería de reloj CR2032"],t:"30–60 min",lock:false,rsk:[]},
+"A003-comm":{fp:"Falla de comunicación entre el registrador y el LSC32",desc:"El bus RS485/CAN tiene interferencia o falla.",paso:["Verificar el cableado de comunicación según IPT-L-MCT-MA-02.","Medir la resistencia del bus: en un bus RS485 correctamente terminado debe ser ~60Ω.","Verificar que las resistencias de terminación estén instaladas en ambos extremos del bus.","Reiniciar el LSC32 y el registrador en secuencia (primero el LSC32, luego el registrador)."],her:["Multímetro","IPT-L-MCT-MA-02","Resistencias de terminación 120Ω"],t:"1–3 hs",lock:false,rsk:[]},
+"A003-pw":{fp:"Alimentación de energía del registrador insuficiente o intermitente",desc:"Pantalla en blanco — el registrador no recibe alimentación estable.",paso:["Medir tensión en el conector del registrador (debe ser 24V ± 10%).","Verificar el fusible del circuito del registrador.","Comprobar que la conexión de masa sea correcta (resistencia ≤ 0.5Ω).","Si la tensión es correcta pero la pantalla no enciende: falla interna del registrador."],her:["Multímetro digital","Fusibles de repuesto"],t:"30–60 min",lock:false,rsk:[]},
+"A003-dat":{fp:"Memoria llena o error de escritura en el registrador",desc:"Los datos no se guardan correctamente por memoria saturada o error de sistema de archivos.",paso:["Descargar los datos existentes con software NALISYS según IPT-L-MCT-MA-03.","Formatear la memoria del registrador si está llena (seguir el procedimiento NALISYS).","Verificar que la tarjeta de memoria interna esté correctamente insertada.","Probar el registro con el motor en marcha."],her:["PC con NALISYS","IPT-L-MCT-MA-03","IPT-L-MCT-MA-04"],t:"30–60 min",lock:false,rsk:[]},
+"A004-upa":{fp:"Falla en gabinete convertidor UPA/INV1 (código 104)",desc:"El inversor auxiliar UPA/INV1 tiene una falla grave.",paso:["PARAR la operación — no intentar forzar el sistema.","Ver fallas históricas en el LSC32 para determinar la causa raíz.","Apagar todo, esperar 5 minutos para que se descarguen los condensadores del UPA.","Verificar el estado de los fusibles internos del gabinete UPA.","Escalar a mantenimiento especializado si la falla persiste."],her:["IPT-CRRC-MCT-MA-01","PC LSC32","EPP dieléctrico nivel 3"],t:"Variable — taller",lock:true,rsk:["BLOQUEO REQUERIDO","VOLTAJES > 1000V DC en el inversor — PELIGRO DE MUERTE","Esperar descarga de condensadores (mín. 5 min después de apagado)"]},
+"A004-acu":{fp:"ACU sin conexión (códigos 161-163) — pérdida de comunicación",desc:"El módulo ACU no responde a las señales de comando.",paso:["Verificar las conexiones de la ACU (conectores de señal y potencia).","Revisar el estado de los LEDs de la ACU según IPT-CRRC-MCT-MA-01.","Resetear todo y volver a probar.","Si la ACU tiene LEDs de error: escalar a mantenimiento especializado."],her:["IPT-CRRC-MCT-MA-01","Destornillador ESD"],t:"1–4 hs",lock:true,rsk:["BLOQUEO REQUERIDO","Tensiones presentes en la ACU"]},
+"A004-comm":{fp:"Avería de comunicación ACU con LSC32 (código 168)",desc:"Falla en el enlace de comunicación entre el ACU y el LCS32.",paso:["Verificar el cableado de comunicación entre ACU y LCS32.","Inspeccionar el conector del bus de comunicación: sin corrosión ni pines doblados.","Resetear el LCS32 y la ACU en secuencia.","Si persiste: revisar las placas de comunicación de la ACU."],her:["Multímetro","Destornillador ESD","IPT-CRRC-MCT-MA-01"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"A004-sens":{fp:"Falla en sensor de velocidad ACU (código 169)",desc:"El sensor de velocidad de la ACU no transmite señal válida.",paso:["Revisar el sensor de velocidad de la ACU: entrehierro de 1.5mm.","Verificar el cableado del sensor al módulo ACU.","Resetear todo y volver a probar.","Si persiste: reemplazar el sensor."],her:["Galga de láminas","Multímetro","Sensor de velocidad ACU de repuesto"],t:"1–3 hs",lock:true,rsk:["BLOQUEO REQUERIDO"]},
+"A005-real":{fp:"Puerta de gabinete eléctrico abierta durante la operación",desc:"La puerta está abierta — el sistema corta la tracción por seguridad.",paso:["Verificar que NO haya personal trabajando dentro del gabinete.","Cerrar y asegurar correctamente la puerta del gabinete eléctrico.","El sistema repone automáticamente la tracción al detectar la puerta cerrada.","Si la tracción no se repone: verificar el microswitch de la puerta."],her:["Llave del gabinete"],t:"5 min",lock:false,rsk:["Tensiones altas dentro del gabinete — SOLO personal autorizado puede abrir"]},
+"A005-sensor":{fp:"Falsa alarma — microswitch de puerta del gabinete con falla",desc:"El microswitch está fallando y genera alarma falsa.",paso:["Verificar que la puerta del gabinete esté completamente cerrada.","Medir la señal del microswitch con multímetro (debe dar continuidad cuando está cerrada).","Si el microswitch no da continuidad con la puerta cerrada: limpiar o reemplazar.","Verificar que la puerta no esté deformada (impide el accionamiento del microswitch)."],her:["Multímetro digital","Microswitch de repuesto","Limpiador de contactos"],t:"30–90 min",lock:true,rsk:["BLOQUEO REQUERIDO","Gabinete eléctrico — solo personal autorizado"]},
+};
+
+// ── TABLA DE FALLAS ───────────────────────────────────────────────
+const TF=[
+  {cod:"001",src:"LSC32",sev:"R",desc:"Sobrecorriente del generador principal (GP > 7000A)",cond:"Operativa con alarma amarilla. No tracciona.",sol:["Poner TH y Controller en cero para reponer automáticamente.","Revisar GP, cableado y circuito de excitación.","Ver fallas históricas en pantalla IDU.","Resetear todo y volver a probar. Si persiste, avisar al CLC y solicitar mecánica."]},
+  {cod:"002",src:"LSC32",sev:"R",desc:"Sobretensión del generador principal (GP > 1100V)",cond:"Operativa con alarma amarilla. No tracciona.",sol:["Poner TH y Controller en cero.","Revisar GP, cableado y circuito de control de excitación.","Revisar fallas históricas. Resetear todo y volver a probar. Avisar al CLC."]},
+  {cod:"003",src:"LSC32",sev:"R",desc:"Sobrecorriente de excitación del generador principal",cond:"Operativa con alarma amarilla. No tracciona.",sol:["Poner TH y Controller en cero.","Revisar GP, cableado y circuito de control de excitación. Consultar fallas históricas."]},
+  {cod:"004",src:"LSC32",sev:"R",desc:"Sobrecorriente motor de tracción N°1 (MT1 > 1250A)",cond:"Operativa con alarma amarilla. No tracciona.",sol:["Poner controller y TH en cero para reponer.","Ver historial de fallas. Avisar al CLC y solicitar atención mecánica."]},
+  {cod:"005",src:"LSC32",sev:"R",desc:"Sobrecorriente motor de tracción N°2 (MT2 > 1250A)",cond:"Operativa con alarma amarilla. No tracciona.",sol:["Poner controller y TH en cero. Ver historial de fallas. Avisar al CLC."]},
+  {cod:"006",src:"LSC32",sev:"R",desc:"Sobrecorriente motor de tracción N°3",cond:"Operativa con alarma amarilla. No tracciona.",sol:["Poner controller y TH en cero. Ver historial de fallas."]},
+  {cod:"007",src:"LSC32",sev:"R",desc:"Sobrecorriente motor de tracción N°4",cond:"Operativa con alarma amarilla. No tracciona.",sol:["Poner controller y TH en cero. Ver historial de fallas."]},
+  {cod:"008",src:"LSC32",sev:"R",desc:"Sobrecorriente motor de tracción N°5",cond:"Operativa con alarma amarilla. No tracciona.",sol:["Poner controller y TH en cero. Ver historial de fallas."]},
+  {cod:"009",src:"LSC32",sev:"R",desc:"Sobrecorriente motor de tracción N°6",cond:"Operativa con alarma amarilla. No tracciona.",sol:["Poner controller y TH en cero. Ver historial de fallas."]},
+  {cod:"010",src:"LSC32",sev:"A",desc:"Motor de tracción N°1 desconectado (escisión)",cond:"Permite funcionamiento con los MT restantes.",sol:["Locomotora puede funcionar con los motores restantes.","Programar revisión del MT1 en el próximo mantenimiento."]},
+  {cod:"011",src:"LSC32",sev:"A",desc:"Motor de tracción N°2 desconectado",cond:"Permite funcionamiento.",sol:["Locomotora puede funcionar con los motores restantes."]},
+  {cod:"012",src:"LSC32",sev:"A",desc:"Motor de tracción N°3 desconectado",cond:"Permite funcionamiento.",sol:["Locomotora puede funcionar con los motores restantes."]},
+  {cod:"013",src:"LSC32",sev:"A",desc:"Motor de tracción N°4 desconectado",cond:"Permite funcionamiento.",sol:["Locomotora puede funcionar con los motores restantes."]},
+  {cod:"014",src:"LSC32",sev:"A",desc:"Motor de tracción N°5 desconectado",cond:"Permite funcionamiento.",sol:["Locomotora puede funcionar con los motores restantes."]},
+  {cod:"015",src:"LSC32",sev:"A",desc:"Motor de tracción N°6 desconectado",cond:"Permite funcionamiento.",sol:["Locomotora puede funcionar con los motores restantes."]},
+  {cod:"016",src:"LSC32",sev:"R",desc:"Sobrecorriente en freno dinámico",cond:"Descarga, corta tracción.",sol:["Poner TH y Controller en cero. Rearmar freno dinámico y volver a probar.","Revisar historial de fallas del freno dinámico."]},
+  {cod:"019",src:"LSC32",sev:"R",desc:"Error de señal de modo de funcionamiento — señal errónea",cond:"Descarga, corta tracción.",sol:["Poner controller y TH en cero para reponer.","Observar contactor de 6 polos de inversión de modo de trabajo.","Verificar presión de aire en el cabín eléctrico. Observar válvulas electroneumáticas del contactor inversor. Avisar al CLC."]},
+  {cod:"020",src:"LSC32",sev:"R",desc:"Error de señal de sentido de marcha — dirección errónea",cond:"Descarga, corta tracción.",sol:["Detener el movimiento y volver a probar.","Si persiste: apagar, resetear y volver a probar. Avisar al CLC."]},
+  {cod:"021",src:"LSC32",sev:"R",desc:"Falla en interruptor de modo de funcionamiento (contactor 6 polos)",cond:"Descarga, corta tracción.",sol:["Verificar presión de aire en el actuador del contactor de 6 polos.","Revisar atascos en el contactor de modo de trabajo. Apagar y resetear. Si persiste, avisar al CLC."]},
+  {cod:"022",src:"LSC32",sev:"R",desc:"Falla en interruptor de dirección (contactor de 6 polos de inversión)",cond:"Descarga, corta tracción.",sol:["Controlar presión de aire en el actuador del contactor de inversión de marcha.","Controlar válvulas solenoides del actuador. Apagar y resetear. Si persiste, avisar al CLC."]},
+  {cod:"023",src:"LSC32",sev:"R",desc:"Configuración ilegal del controlador — Locomotora mal configurada",cond:"Descarga, corta tracción.",sol:["Revisar la configuración de las llaves selectoras del cabín.","Apagar todo y reiniciar. Analizar fallas históricas. Avisar al CLC."]},
+  {cod:"024",src:"LSC32",sev:"R",desc:"Cambio de dirección irregular durante la marcha",cond:"Descarga, corta tracción.",sol:["Detener completamente el movimiento antes de cambiar de dirección.","Volver a probar una vez con la locomotora detenida."]},
+  {cod:"025",src:"LSC32",sev:"R",desc:"Relé de sobrecorriente activo",cond:"Descarga, corta tracción.",sol:["Poner controller y TH en cero. Reponer manualmente el relé de sobrecorriente.","Ver historial de fallas. Observar en EDS."]},
+  {cod:"026",src:"LSC32",sev:"R",desc:"Relé de puesta a tierra activo",cond:"Descarga, corta tracción.",sol:["Poner controller y TH en cero. Reponer EN MODO MANUAL el relay de tierra.","Observar fallas históricas en EDS. Avisar al CLC."]},
+  {cod:"027",src:"LSC32",sev:"R",desc:"Pérdida de velocidad del ventilador del freno dinámico",cond:"Descarga, corta tracción.",sol:["Revisar atascos en las hélices del ventilador del freno dinámico.","Verificar el estado de las resistencias de freno dinámico."]},
+  {cod:"028",src:"LSC32",sev:"R",desc:"Pérdida de velocidad del ventilador del bogie delantero",cond:"Descarga, corta tracción.",sol:["Verificar funcionamiento de los ventiladores del bogie delantero.","Revisar en configuración IDU la función 'Relé Pres Vent Trac'."]},
+  {cod:"029",src:"LSC32",sev:"R",desc:"Pérdida de velocidad del ventilador del bogie trasero",cond:"Descarga, corta tracción.",sol:["Verificar funcionamiento de los ventiladores del bogie trasero.","Revisar función 'Relé Pres Vent Trac' en configuración IDU."]},
+  {cod:"030",src:"LSC32",sev:"R",desc:"Freno de emergencia o freno automático aplicado",cond:"Descarga, corta tracción.",sol:["Verificar la causa de la aplicación del freno de emergencia.","Revisar el sistema de freno CCBII y el pedal de hombre vivo.","Liberar el freno de emergencia una vez identificada la causa."]},
+  {cod:"031",src:"LSC32",sev:"R",desc:"Presión del depósito principal (MR) baja",cond:"Descarga, corta tracción.",sol:["Verificar que el compresor KB esté en marcha.","Observar fugas de aire en el sistema neumático.","Revisar la velocidad de carga del compresor."]},
+  {cod:"032",src:"LSC32",sev:"R",desc:"Regulador de tensión con avería — voltaje de batería bajo",cond:"Descarga, corta tracción.",sol:["Observar voltaje de batería y carga en parámetros de la locomotora.","Revisar el módulo Dual del regulador de voltaje.","Cambiar de circuito A a B del regulador de voltaje."]},
+  {cod:"033",src:"LSC32",sev:"R",desc:"Generador auxiliar sin carga",cond:"No tracciona.",sol:["Observar voltaje del generador auxiliar en pantalla IDU.","Apagar y resetear todo, volver a probar. Si persiste, avisar al CLC."]},
+  {cod:"034",src:"LSC32",sev:"A",desc:"Generador auxiliar no resección — no se desconecta",cond:"Operativa. No tracciona.",sol:["Activar el Generador Auxiliar desde la pantalla IDU.","Ver voltaje de GAUX en parámetros IDU. Apagar y resetear. Avisar al CLC."]},
+  {cod:"035",src:"LSC32",sev:"R",desc:"Batería baja — voltaje ≤ 88V CC",cond:"No tracciona, no operar.",sol:["Observar voltaje de batería en Parámetros de la locomotora en pantalla IDU.","Verificar voltaje de carga de batería (debe subir por encima de 92V CC para reponer).","Revisar módulo Dual del regulador de voltaje — cambiar de circuito si es necesario.","No operar la locomotora hasta que el voltaje se recupere."]},
+  {cod:"036",src:"LSC32",sev:"A",desc:"Freno de resistencia (dinámico) desconectado",cond:"Operativa con aviso en amarillo.",sol:["Habilitar el freno dinámico desde la pantalla de configuración IDU.","O bien resetear: apagar todo y volver a encender."]},
+  {cod:"037",src:"LSC32",sev:"A",desc:"Corte de protección de patinaje / deslizamiento",cond:"Operativa con aviso en amarillo.",sol:["Rehabilitar la función de anti-patinaje desde la pantalla de configuración.","Resetear, apagar todo y volver a encender."]},
+  {cod:"038",src:"LSC32",sev:"A",desc:"Generador auxiliar reseccionado / desconectado",cond:"Operativa con alarma amarilla. No tracciona.",sol:["Apagar todo para resetear, reencender. Controlar voltaje del generador auxiliar.","Ver historial de fallas. Avisar al CLC."]},
+  {cod:"039",src:"LSC32",sev:"A",desc:"Prebomba de combustible reseccionada",cond:"No puede arrancar MD por falta de presión de combustible.",sol:["Normalizar el funcionamiento de la prebomba. Resetear todo.","Observar el voltaje de batería y el funcionamiento de la prebomba antes del arranque del diesel."]},
+  {cod:"051",src:"LSC32",sev:"R",desc:"Contactor de excitación no abre (sin desconexión)",cond:"No tracciona, alarma amarilla.",sol:["Con todo apagado: revisar el movimiento del contactor de excitación.","Reiniciar todo y volver a probar. Ver datos de pantalla y fallas históricas. Avisar al CLC."]},
+  {cod:"052",src:"LSC32",sev:"R",desc:"Contactor de freno no cierra",cond:"Descarga, corta tracción.",sol:["Con todo apagado: revisar el movimiento del contactor de freno.","Reiniciar todo y volver a probar. Avisar al CLC y solicitar mecánica."]},
+  {cod:"053",src:"LSC32",sev:"R",desc:"Contactor de freno no abre",cond:"Descarga, corta tracción.",sol:["Con todo apagado: revisar el movimiento del contactor de freno.","Reiniciar y volver a probar. Avisar al CLC y solicitar mecánica."]},
+  {cod:"054",src:"LSC32",sev:"A",desc:"Contactor principal 1 no cierra (MT N°1)",cond:"Permite funcionamiento. Puede anular MT desde IDU.",sol:["Con todo apagado: revisar atascos y microswitch auxiliares del contactor.","Reiniciar. Opción: anular MT N°1 desde pantalla IDU y continuar hasta EDS."]},
+  {cod:"055",src:"LSC32",sev:"A",desc:"Contactor principal 1 no abre (MT N°1)",cond:"Permite funcionamiento. Puede anular MT desde IDU.",sol:["Con todo apagado: revisar atascos y microswitch auxiliares del contactor.","Reiniciar y volver a probar."]},
+  {cod:"056",src:"LSC32",sev:"A",desc:"Contactor principal 2 no cierra (MT N°2)",cond:"Permite funcionamiento. Puede anular MT desde IDU.",sol:["Revisar atascos. Reiniciar. Opción: anular MT N°2 desde IDU."]},
+  {cod:"057",src:"LSC32",sev:"A",desc:"Contactor principal 2 no abre (MT N°2)",cond:"Permite funcionamiento.",sol:["Con todo apagado: revisar atascos. Reiniciar y probar."]},
+  {cod:"058",src:"LSC32",sev:"A",desc:"Contactor principal 3 no cierra (MT N°3)",cond:"Permite funcionamiento. Puede anular MT desde IDU.",sol:["Revisar atascos. Reiniciar. Opción: anular MT N°3 desde IDU."]},
+  {cod:"059",src:"LSC32",sev:"A",desc:"Contactor principal 3 no abre (MT N°3)",cond:"Permite funcionamiento.",sol:["Con todo apagado: revisar atascos. Reiniciar."]},
+  {cod:"060",src:"LSC32",sev:"A",desc:"Contactor principal 4 no cierra (MT N°4)",cond:"Permite funcionamiento. Puede anular MT desde IDU.",sol:["Revisar atascos. Reiniciar. Opción: anular MT N°4 desde IDU."]},
+  {cod:"061",src:"LSC32",sev:"A",desc:"Contactor principal 4 no abre (MT N°4)",cond:"Permite funcionamiento.",sol:["Revisar atascos. Reiniciar."]},
+  {cod:"062",src:"LSC32",sev:"A",desc:"Contactor principal 5 no cierra (MT N°5)",cond:"Permite funcionamiento. Puede anular MT desde IDU.",sol:["Revisar atascos. Reiniciar. Opción: anular MT N°5 desde IDU."]},
+  {cod:"063",src:"LSC32",sev:"A",desc:"Contactor principal 5 no abre (MT N°5)",cond:"Permite funcionamiento.",sol:["Revisar atascos. Reiniciar."]},
+  {cod:"064",src:"LSC32",sev:"A",desc:"Contactor principal 6 no cierra (MT N°6)",cond:"Permite funcionamiento. Puede anular MT desde IDU.",sol:["Con todo apagado: revisar atascos y microswitch. Reiniciar. Opción: anular MT N°6 desde IDU."]},
+  {cod:"065",src:"LSC32",sev:"A",desc:"Contactor principal 6 no abre (MT N°6)",cond:"Permite funcionamiento.",sol:["Con todo apagado: revisar atascos. Reiniciar y probar."]},
+  {cod:"066",src:"LSC32",sev:"A",desc:"Contactor de compresor 1 no cierra",cond:"Compresor 1 arranca con falla amarilla.",sol:["Apagar y encender la llave del compresor 1.","Con todo apagado: revisar atascos y microswitch del contactor. Reiniciar y volver a probar."]},
+  {cod:"067",src:"LSC32",sev:"A",desc:"Contactor de compresor 1 no abre",cond:"Compresor 1 arranca con falla amarilla.",sol:["Apagar y encender la llave del compresor 1.","Con todo apagado: revisar atascos en el contactor. Reiniciar y volver a probar."]},
+  {cod:"068",src:"LSC32",sev:"A",desc:"Contactor de compresor 2 no cierra",cond:"Compresor 2 arranca con falla amarilla.",sol:["Apagar y encender la llave del compresor 2.","Con todo apagado: revisar atascos en el contactor. Reiniciar y volver a probar."]},
+  {cod:"069",src:"LSC32",sev:"A",desc:"Contactor de compresor 2 no abre",cond:"Compresor 2 arranca con falla amarilla.",sol:["Apagar y encender la llave del compresor 2. Revisar atascos. Reiniciar."]},
+  {cod:"070",src:"LSC32",sev:"A",desc:"Alta temperatura motor de tracción N°1",cond:"Operativa con alarma amarilla.",sol:["Deshabilitar MT N°1 desde Parámetros Locomotora en IDU.","Observar obstrucciones en el ducto de ventilación del MT N°1.","Programar revisión en el próximo mantenimiento."]},
+  {cod:"071",src:"LSC32",sev:"A",desc:"Alta temperatura motor de tracción N°2",cond:"Operativa con alarma amarilla.",sol:["Deshabilitar MT N°2. Observar obstrucciones en ventilación."]},
+  {cod:"072",src:"LSC32",sev:"A",desc:"Alta temperatura motor de tracción N°3",cond:"Operativa con alarma amarilla.",sol:["Deshabilitar MT N°3. Observar obstrucciones en ventilación."]},
+  {cod:"073",src:"LSC32",sev:"A",desc:"Alta temperatura motor de tracción N°4",cond:"Operativa con alarma amarilla.",sol:["Deshabilitar MT N°4. Observar obstrucciones en ventilación."]},
+  {cod:"074",src:"LSC32",sev:"R",desc:"Falla en sensor de corriente del generador principal",cond:"Descarga y corte de tracción.",sol:["Revisar el circuito del GP y del sistema de excitación.","Apagar todo, resetear y volver a probar. Avisar al CLC."]},
+  {cod:"075",src:"LSC32",sev:"R",desc:"Cortocircuito de salida del convertidor principal",cond:"Descarga y corte de tracción.",sol:["Revisar fallas históricas. Apagar todo, resetear y volver a probar. Si persiste, avisar al CLC y solicitar mecánica."]},
+  {cod:"076",src:"LSC32",sev:"R",desc:"Falla de comunicación Tandem — tiempo de comunicación excedido",cond:"No tracciona en Tandem.",sol:["Rearmar el modo Tandem desde todo apagado.","Revisar la posición de las selectoras de Loc Titular y Tandem en cada loc. Avisar al CLC."]},
+  {cod:"077",src:"LSC32",sev:"R",desc:"Error de configuración Tandem — Loc titular mal configurada",cond:"Descarga, corta tracción en el tandem.",sol:["Revisar la posición de las selectoras de Loc Titular y Tandem en cada loc.","Rearmar el modo Tandem. Avisar al CLC."]},
+  {cod:"078",src:"LSC32",sev:"A",desc:"Protección de Hombre Vivo — Nivel 2 (alarma, 10 segundos para resetear)",cond:"Continúa operando.",sol:["Soltar y volver a pisar el pedal de Hombre Vivo en los próximos 10 segundos.","Después de 10 segundos se aplica corte de tracción y PCs."]},
+  {cod:"079",src:"LSC32",sev:"A",desc:"Protección de Hombre Vivo — Nivel 1 (aviso, 20 segundos para resetear)",cond:"Continúa operando.",sol:["Soltar y volver a pisar el pedal de Hombre Vivo en los próximos 20 segundos."]},
+  {cod:"080",src:"LSC32",sev:"A",desc:"Alarma de sobrevelocidad de locomotora (velocidad > 81 km/h)",cond:"Puede cortar tracción alternativamente.",sol:["Bajar la velocidad y llevar TH y Controller a cero.","Observar el velocímetro digital — ver oscilaciones de la indicación.","Volver a probar a baja velocidad. Reponer PCs. Avisar al CLC."]},
+  {cod:"081",src:"LSC32",sev:"R",desc:"Descarga por exceso de velocidad",cond:"Descarga, corte de tracción.",sol:["Reponer PCS, llevar controller y TH a cero.","Observar el velocímetro digital. Volver a probar a baja velocidad. Avisar al CLC."]},
+  {cod:"082",src:"LSC32",sev:"A",desc:"Circuito abierto — sensor de temperatura MT1",cond:"Continúa operando con alarma amarilla.",sol:["Revisar el cableado y el conector del sensor de temperatura del MT1.","Atender en la próxima parada (EDS). Avisar al CLC."]},
+  {cod:"083",src:"LSC32",sev:"A",desc:"Cortocircuito — sensor de temperatura MT1",cond:"Continúa operando con alarma amarilla.",sol:["Revisar cableado y conector del sensor de temperatura MT1. Atender en EDS."]},
+  {cod:"084",src:"LSC32",sev:"A",desc:"Circuito abierto — sensor de temperatura MT2",cond:"Continúa operando con alarma amarilla.",sol:["Revisar cableado y conector del sensor de temperatura MT2."]},
+  {cod:"085",src:"LSC32",sev:"A",desc:"Cortocircuito — sensor de temperatura MT2",cond:"Continúa operando con alarma amarilla.",sol:["Revisar cableado y conector del sensor de temperatura MT2."]},
+  {cod:"086",src:"LSC32",sev:"A",desc:"Circuito abierto — sensor de temperatura MT3",cond:"Continúa operando con alarma amarilla.",sol:["Revisar cableado y conector del sensor de temperatura MT3."]},
+  {cod:"087",src:"LSC32",sev:"A",desc:"Cortocircuito — sensor de temperatura MT3",cond:"Continúa operando con alarma amarilla.",sol:["Revisar cableado y conector del sensor de temperatura MT3."]},
+  {cod:"088",src:"LSC32",sev:"A",desc:"Circuito abierto — sensor de temperatura MT4",cond:"Continúa operando con alarma amarilla.",sol:["Revisar cableado y conector del sensor de temperatura MT4."]},
+  {cod:"089",src:"LSC32",sev:"A",desc:"Cortocircuito — sensor de temperatura MT4",cond:"Continúa operando con alarma amarilla.",sol:["Revisar cableado y conector del sensor de temperatura MT4."]},
+  {cod:"090",src:"LSC32",sev:"A",desc:"Circuito abierto — sensor de temperatura MT5",cond:"Continúa operando con alarma amarilla.",sol:["Revisar cableado y conector del sensor de temperatura MT5."]},
+  {cod:"091",src:"LSC32",sev:"A",desc:"Cortocircuito — sensor de temperatura MT5",cond:"Continúa operando con alarma amarilla.",sol:["Revisar cableado y conector del sensor de temperatura MT5."]},
+  {cod:"092",src:"LSC32",sev:"A",desc:"Circuito abierto — sensor de temperatura MT6",cond:"Continúa operando con alarma amarilla.",sol:["Revisar cableado y conector del sensor de temperatura MT6."]},
+  {cod:"093",src:"LSC32",sev:"A",desc:"Cortocircuito — sensor de temperatura MT6",cond:"Continúa operando con alarma amarilla.",sol:["Revisar cableado y conector del sensor de temperatura MT6."]},
+  {cod:"094",src:"LSC32",sev:"A",desc:"Alarma de incendio en gabinetes",cond:"Continúa operando con alarma.",sol:["Verificar que no haya fuego real antes de resetear.","Limpiar los sensores de incendio en los gabinetes con aire seco.","Resetear la alarma desde el LSC32.","Si hay evidencia de fuego: activar extintor fijo y seguir protocolo de emergencia."]},
+  {cod:"095",src:"LSC32",sev:"R",desc:"Puerta de gabinete eléctrico abierta durante la operación",cond:"Descarga, no tracciona.",sol:["Verificar que no haya personal trabajando dentro del gabinete.","Cerrar y asegurar correctamente la puerta del gabinete eléctrico.","El sistema repone automáticamente la tracción al detectar la puerta cerrada."]},
+  {cod:"096",src:"LSC32",sev:"A",desc:"Freno independiente aplicado durante freno dinámico",cond:"Operativa.",sol:["No aplicar freno independiente simultáneamente con el freno dinámico.","Liberar el freno independiente si el freno dinámico está activo."]},
+  {cod:"097",src:"LSC32",sev:"A",desc:"Patinaje de rueda — resbalamiento o deslizamiento grave",cond:"El sistema reduce potencia según grado de patinaje.",sol:["El sistema reduce potencia automáticamente.","Verificar el estado de la vía (humedad, contaminación).","Si el patinaje es frecuente: revisar el sistema de arenero y el estado de las ruedas."]},
+  {cod:"098",src:"LSC32",sev:"R",desc:"Sobretiempo de comunicación CAN — LSC32",cond:"No tracciona.",sol:["Apagar y reencender todo el sistema. Avisar al CLC si persiste."]},
+  {cod:"099",src:"LSC32",sev:"R",desc:"Sobretiempo de comunicación LonWork — ECU y LSC32",cond:"No tracciona.",sol:["Apagar y reencender todo el sistema.","Verificar el cableado de comunicación LON entre ECU y LSC32. Avisar al CLC si persiste."]},
+  {cod:"104",src:"LSC32",sev:"R",desc:"Falla en gabinete convertidor UPA / INV1",cond:"Descarga, no tracciona.",sol:["No volver a probar sin diagnóstico.","Ver fallas históricas. Avisar al CLC y solicitar mecánica especializada.","Esperar al menos 5 minutos antes de acercarse al gabinete."]},
+  {cod:"112",src:"LSC32",sev:"R",desc:"Exceso de velocidad del motor diesel (sobrevelocidad MD)",cond:"El sistema frena el motor automáticamente.",sol:["El sistema frena el motor automáticamente.","Verificar la causa del exceso de RPM. Revisar el regulador de velocidad del motor MTU."]},
+  {cod:"113",src:"LSC32",sev:"R",desc:"Sistema de freno con falla detectada por LSC32",cond:"Descarga, corta tracción.",sol:["Ver el código específico de falla en la pantalla del sistema de freno CCBII.","Consultar IPT-CRRC-F-MA-05 y F-MA-06 para el código de freno."]},
+  {cod:"115",src:"LSC32",sev:"A",desc:"Sobretensión de batería (> 125V CC)",cond:"No proteje, detener MD.",sol:["Ajustar el regulador de voltaje a la tensión nominal (110V CC).","Cambiar de circuito A a B del regulador de voltaje."]},
+  {cod:"116",src:"LSC32",sev:"R",desc:"Descarga por Hombre Vivo — sistema de seguridad activo",cond:"Descarga, corta tracción.",sol:["Reiniciar el pedal de Hombre Vivo.","Restablecer la marcha siguiendo el procedimiento estándar (TH a cero, controller a cero)."]},
+  {cod:"117",src:"LSC32",sev:"A",desc:"Sensor de velocidad con falla",cond:"No funciona HV con velocidad.",sol:["Verificar el sensor de velocidad PE del bogie.","Revisar el cableado y el conector del sensor.","Seguir el procedimiento IPT-CRRC-E-RE-01."]},
+  {cod:"118",src:"LSC32",sev:"A",desc:"Sistema de vigilancia (Hombre Vivo) con falla",cond:"Operativa, no protege por HV.",sol:["Restablecer el sistema de alarmas de vigilancia desde la pantalla de configuración IDU.","Avisar al CLC. No operar sin el sistema de Hombre Vivo operativo."]},
+  {cod:"120",src:"LSC32",sev:"R",desc:"PCR / Controller con falla",cond:"No tracciona.",sol:["Poner controller y TH a cero. Volver a probar.","Revisar la parte eléctrica del controlador. Si persiste, solicitar mecánica."]},
+  {cod:"156",src:"LSC32",sev:"A",desc:"Alta temperatura motor de tracción N°5",cond:"Operativa con alarma amarilla.",sol:["Deshabilitar MT N°5. Observar obstrucciones en ventilación."]},
+  {cod:"157",src:"LSC32",sev:"A",desc:"Alta temperatura motor de tracción N°6",cond:"Operativa con alarma amarilla.",sol:["Deshabilitar MT N°6. Observar obstrucciones en ventilación."]},
+  {cod:"161",src:"LSC32",sev:"R",desc:"ACU sin conexión N°1",cond:"No tracciona.",sol:["Verificar conexiones de la ACU N°1. Revisar estado de bobina.","Resetear todo y volver a probar."]},
+  {cod:"162",src:"LSC32",sev:"R",desc:"ACU sin conexión N°2",cond:"No tracciona.",sol:["Verificar conexiones de la ACU N°2. Revisar estado de bobina. Resetear."]},
+  {cod:"163",src:"LSC32",sev:"R",desc:"ACU sin conexión N°3",cond:"No tracciona.",sol:["Verificar conexiones de la ACU N°3. Resetear."]},
+  {cod:"168",src:"LSC32",sev:"A",desc:"Avería de comunicación ACU con LCS32",cond:"Operativa con falla en amarillo. No tracciona.",sol:["Verificar cableado de comunicación ACU-LCS32.","Inspeccionar el conector del bus: sin corrosión ni pines doblados.","Resetear el LCS32 y la ACU en secuencia."]},
+  {cod:"169",src:"LSC32",sev:"A",desc:"Falla en sensor de velocidad ACU",cond:"Operativa con falla.",sol:["Revisar el sensor de velocidad de la ACU: entrehierro de 1.5mm.","Verificar el cableado del sensor al módulo ACU. Resetear. Si persiste, reemplazar el sensor."]},
+  // MTU ECU
+  {cod:"[015]",src:"MTU",sev:"R",desc:"LO — Presión baja de aceite lubricante (L1)",cond:"Alarma ROJA; reducción de potencia.",sol:["Verificar nivel de aceite del motor (debe estar entre MIN y MAX).","Controlar los filtros de aceite. Revisar el sensor de presión B5.1.","Si la presión es realmente baja: parar el motor para diagnóstico."]},
+  {cod:"[022]",src:"MTU",sev:"R",desc:"SS — Temperatura alta de gases de escape lado B (L2)",cond:"Alarma ROJA; limitación de potencia.",sol:["Controlar los inyectores del lado B. Verificar el turbocompresor (lado B).","Revisar el filtro de aire."]},
+  {cod:"[063]",src:"MTU",sev:"A",desc:"HI — Presión alta en cárter (nivel 1)",cond:"Alarma amarilla.",sol:["Sustituir el elemento del separador de aceite del cárter.","Revisar el estado de pistones y camisas si la presión persiste."]},
+  {cod:"[065]",src:"MTU",sev:"A",desc:"LO — Presión baja de combustible antes de bomba HP",cond:"Alarma amarilla.",sol:["Revisar y reemplazar el elemento filtrante del filtro previo de combustible.","Controlar el funcionamiento de la prebomba de combustible."]},
+  {cod:"[067]",src:"MTU",sev:"A",desc:"HI — Temperatura alta del refrigerante (L1)",cond:"Alarma amarilla.",sol:["Controlar el refrigerador de retorno del líquido refrigerante.","Observar temperatura en ralentí. Verificar nivel de refrigerante y estado del radiador."]},
+  {cod:"[082]",src:"MTU",sev:"R",desc:"HI — Presión alta en Common Rail",cond:"Alarma ROJA; limitación de potencia.",sol:["Revisar la válvula de control de la bomba de alta presión de combustible.","Controlar el sensor de presión de Common Rail B48. Escalar a diagnóstico especializado MTU si persiste."]},
+  {cod:"[124]",src:"MTU",sev:"R",desc:"SD — Revoluciones bajas del turbocompresor N°1",cond:"Alarma ROJA; reducción de potencia.",sol:["Controlar el sensor de velocidad B44.1 y su cableado.","Revisar el estado del turbocompresor N°1. Si dañado: programar reemplazo."]},
+  {cod:"[133]",src:"MTU",sev:"R",desc:"LO — Presión baja de aceite lubricante (sensor B5.1)",cond:"Alarma ROJA.",sol:["Verificar nivel de aceite del motor. Controlar el sensor B5.1 y su cableado.","Si la presión real es baja: parar el motor para diagnóstico."]},
+  {cod:"[141]",src:"MTU",sev:"A",desc:"HI — Temperatura alta del refrigerante del Intercooler",cond:"Alarma amarilla.",sol:["Revisar y limpiar el radiador del intercooler.","Controlar el funcionamiento del ventilador de refrigeración."]},
+  {cod:"[144]",src:"MTU",sev:"R",desc:"SS — Presión baja de aceite (L2) — Parada del motor diesel",cond:"Parada del motor diesel.",sol:["PARAR EL MOTOR INMEDIATAMENTE.","Verificar nivel de aceite. Si está en nivel correcto: bomba de aceite con falla probable.","Diagnóstico completo del sistema de lubricación antes de rearrancar."]},
+  {cod:"[146]",src:"MTU",sev:"R",desc:"SS — Temperatura alta del refrigerante (L3) — Ralentí forzado",cond:"Alarma ROJA; ralentí forzado.",sol:["Motor entra en ralentí forzado automáticamente.","Controlar el refrigerador de retorno del líquido refrigerante.","Esperar que la temperatura baje. Si no baja: parar el motor."]},
+  {cod:"[147]",src:"MTU",sev:"R",desc:"SS — Temperatura alta del refrigerante (L4) — Parada del motor diesel",cond:"Parada del motor diesel.",sol:["El motor se detiene automáticamente.","Diagnóstico completo del sistema de refrigeración antes de rearrancar.","Verificar: radiador, termostato, bomba de agua, ventiladores."]},
+];
+// Agregar fallas de inyectores MTU (grupos 235-250 cortocircuito, 251-266 circuito abierto)
+for(let i=0;i<16;i++){
+  const letra=i<8?"A":"B",num=(i%8)+1,cod=235+i,tipo="cortocircuito";
+  TF.push({cod:`[${cod}]`,src:"MTU",sev:"A",desc:`Cortocircuito en inyector cilindro ${letra}${num}`,cond:"Alarma; indicación de falla en cilindro.",sol:[`Inspeccionar el cableado del inyector del cilindro ${letra}${num}: buscar pellizcos, cortes o cables expuestos.`,`Medir resistencia entre terminales y masa (debe ser > 10MΩ).`,`Si cortocircuito en el cable: reparar o reemplazar el arnés del inyector ${letra}${num}.`]});
+}
+for(let i=0;i<16;i++){
+  const letra=i<8?"A":"B",num=(i%8)+1,cod=251+i;
+  TF.push({cod:`[${cod}]`,src:"MTU",sev:"A",desc:`Circuito abierto en inyector cilindro ${letra}${num}`,cond:"Alarma; indicación de falla en cilindro.",sol:[`Verificar continuidad del cableado del inyector ${letra}${num}.`,`Revisar terminales y conectores. Reemplazar arnés si hay rotura o discontinuidad.`]});
+}
+// Fallas CCBII autoprueba
+const TF_CCBII=[
+  {cod:"1102",src:"CCBII",sev:"R",desc:"Falla autoprueba ER — Mal funcionamiento AW-4 o nodo de control ERCP",cond:"Autoprueba falla.",sol:["Calibrar el ERT. Controlar pérdidas en los depósitos y línea ERG.","Controlar pérdidas en el accesorio de prueba ER.","Si persiste: reemplazar la ERCP."]},
+  {cod:"1107",src:"CCBII",sev:"R",desc:"Falla prueba MVER — Pérdida en circuito AW-4 MVER no energizado",cond:"Autoprueba falla.",sol:["Controlar pérdidas en 13CP y ERCP (juntas del colector).","Controlar pérdidas en mangueras y depósitos traseros del colector.","Si persiste: reemplazar la ERCP."]},
+  {cod:"1205",src:"CCBII",sev:"R",desc:"Pérdida en tubería BP — BP no alcanza presión ±2 psi (FV-40 psi)",cond:"Autoprueba falla.",sol:["Asegurarse de que las perillas finales estén cerradas.","Calibrar ERT y BPT. Controlar el BPCP en busca de pérdidas.","Si persiste: reemplazar la BPCP."]},
+  {cod:"1206",src:"CCBII",sev:"R",desc:"Calibración BP apagada — ERT/BPT descalibrados",cond:"Autoprueba falla.",sol:["Calibrar ERT y BPT.","Cerrar los grifos de cierre de aire. Perillas finales cerradas.","Realizar nueva autoprueba. Si persiste: aislar la pérdida BP."]},
+  {cod:"1207",src:"CCBII",sev:"R",desc:"MV53/BPCO no se desactivará",cond:"Autoprueba falla.",sol:["Calibrar ERT y BPT.","Realizar nueva autoevaluación monitoreando los mensajes de rastreo.","Si BP fuera de rango: verificar pérdidas en CCB II o en la locomotora.","Si BP mayor al rango: reemplazar la BPCP."]},
+  {cod:"1208",src:"CCBII",sev:"R",desc:"MV53/BPCO no se activará",cond:"Autoprueba falla.",sol:["Asegurarse de que MR esté sobre la presión FV.","Perillas finales cerradas. Si persiste: reemplazar la BPCP."]},
+  {cod:"1209",src:"CCBII",sev:"R",desc:"BPCO no se desactivó en presión BP baja",cond:"Autoprueba falla.",sol:["Calibrar BPT. Perillas finales cerradas. Sin pérdidas BP o BPCP.","Si persiste: reemplazar la BPCP."]},
+  {cod:"1210",src:"CCBII",sev:"R",desc:"Falla MVEM — válvulas de ventilación con problema",cond:"Autoprueba falla.",sol:["Controlar las válvulas de ventilación.","Controlar posible escape BP en parte trasera del colector.","Si persiste: reemplazar la BPCP."]},
+  {cod:"1211",src:"CCBII",sev:"R",desc:"Falla EMV — falla del IPM o cableado",cond:"Autoprueba falla.",sol:["Controlar el cableado y los conectores del EMV.","Reemplazar el IPM y el RIM.","Si persiste: reemplazar la BPCP y/o la PSBJ."]},
+  {cod:"1212",src:"CCBII",sev:"R",desc:"ERT y BPT no están calibrados correctamente",cond:"Autoprueba falla.",sol:["Calibrar ERT y BPT correctamente.","Recalibrar BPT a aproximadamente 4 kPa por debajo del indicador de referencia."]},
+  {cod:"1301",src:"CCBII",sev:"R",desc:"Sin carga de tubería 20 — presión 20 no entre 50 y 60 psi",cond:"Autoprueba falla.",sol:["Perillas finales cerradas. Verificar pérdidas en mangueras, depósitos y accesorios de prueba 20.","Pruebe con BCEP cerrado entre unidades A y B. Si persiste: reemplazar la 20CP."]},
+  {cod:"1303",src:"CCBII",sev:"R",desc:"Falla MVLT — atascado en conducción o pérdida BCEP",cond:"Autoprueba falla.",sol:["Perillas finales cerradas. Controlar pérdidas en tubería 20 y en la 20CP.","Pruebe con BCEP cerrado. Si persiste: reemplazar la 20CP."]},
+  {cod:"1401",src:"CCBII",sev:"R",desc:"Sin carga en tubería 13/BO — presión no superó 25 psi",cond:"Autoprueba falla.",sol:["Verificar que la presión MR sea > 25 psi.","Reemplazar la 13CP. Controlar posible pérdida externa en el puerto 13."]},
+  {cod:"1503",src:"CCBII",sev:"R",desc:"Sin carga de tubería 16 — presión 16 no entre 71 y 77 psi",cond:"Autoprueba falla.",sol:["Calibrar 16T y BCT. Realizar nueva autoevaluación.","Controlar pérdidas en mangueras y accesorios de prueba 16. Si persiste: reemplazar la 16CP."]},
+  {cod:"1504",src:"CCBII",sev:"R",desc:"Sin escape en tubería BC / 16",cond:"Autoprueba falla.",sol:["Calibrar 16T y BCT. Verificar pérdidas en BC y BCCO.","Controlar pérdidas en depósitos y accesorios de prueba 16. Si persiste: reemplazar la 16CP."]},
+  {cod:"1506",src:"CCBII",sev:"R",desc:"Falla DBTV — cilindro de freno BC menor de 35 psi",cond:"Autoprueba falla.",sol:["Verificar pérdidas en líneas BC y BCCO. Calibrar 16T y BCT.","Si persiste: reemplazar la DBTV y/o la BCCP."]},
+  {cod:"1600",src:"CCBII",sev:"R",desc:"Sin carga de cilindro de freno BC — BC no entre 69 y 75 psi",cond:"Autoprueba falla.",sol:["Calibrar 16T y BCT. Verificar pérdidas en BC y BCCO.","Si 1503 fue aprobado pero 1600 no y sin pérdida en BC: reemplazar BCCP.","Si persiste: reemplazar la 16CP."]},
+];
+// Fallas pantalla de freno
+const TF_FRENO=[
+  {cod:"F-001",src:"FRENO",sev:"R",desc:"Falla IPM ERCN — pérdida de comunicación LON con nodo ERCP (4 segundos)",cond:"Puede usarse en modo respaldo hasta mantenimiento.",sol:["Verificar cables LON en EBV, EPCU y ERCP.","Activar la energía en el interruptor automático del freno de aire.","Si luz amarilla en ERCP titila: recargar software. Si luz roja permanece: reemplazar ERCP."]},
+  {cod:"F-002",src:"FRENO",sev:"A",desc:"Falla ERCP — presión ER fuera de ±35 kPa en 10 segundos",cond:"Puede usarse en modo respaldo hasta mantenimiento.",sol:["Realizar la autoevaluación ER desde el panel de freno.","Si aprobada: el interruptor automático despeja el modo de respaldo.","Controlar pérdidas en el colector, depósito ER o mangueras. Si persiste: reemplazar la ERCP."]},
+  {cod:"F-003",src:"FRENO",sev:"A",desc:"Falla ERT — transductor ER con voltaje > 4.5V o < 0.5V",cond:"Puede usarse en modo respaldo hasta mantenimiento.",sol:["Activar la energía en el interruptor automático del freno de aire.","Reemplazar el ERCP en el próximo centro de mantenimiento."]},
+  {cod:"F-004",src:"FRENO",sev:"A",desc:"Falla MRT — transductor MR sin señal o voltaje fuera de rango",cond:"Puede usarse en modo respaldo hasta mantenimiento.",sol:["Activar la energía en el interruptor automático del freno de aire.","Reemplazar el ERCP en el próximo centro de mantenimiento."]},
+  {cod:"F-009",src:"FRENO",sev:"A",desc:"Falla FLT — transductor de flujo con voltaje fuera de rango",cond:"El sistema puede operarse sin indicación de flujo.",sol:["Reemplazar el BPCP en el próximo centro de mantenimiento."]},
+  {cod:"F-010",src:"FRENO",sev:"A",desc:"Falla BPT — transductor BP con voltaje > 4.5V o < 0.5V",cond:"El sistema operará con transductor de respaldo.",sol:["Activar la energía en el interruptor automático del freno de aire.","Si la falla persiste luego de encender el interruptor: reemplazar el BPCP."]},
+  {cod:"F-014",src:"FRENO",sev:"R",desc:"MV53 desenergizado abierto — pérdida de continuidad",cond:"Requiere respaldo neumático.",sol:["Apagar el interruptor automático del freno de aire.","Utilizar el rastreo en respaldo neumático. Reemplazar el BPCP en próximo mantenimiento."]},
+  {cod:"F-016",src:"FRENO",sev:"R",desc:"Falla IPM BPCN — pérdida de comunicación LON con nodo BPCP (4 segundos)",cond:"Puede usarse en modo respaldo hasta mantenimiento.",sol:["Verificar cable LON en EBV, EPCU y BPCP.","Si luz amarilla en BPCP titila: recargar software. Si luz roja permanece: reemplazar BPCP."]},
+  {cod:"F-017",src:"FRENO",sev:"R",desc:"MVEM energizado abierto — retroalimentación de salida energizada",cond:"Requiere respaldo neumático.",sol:["Si el sistema está en emergencia: apagar el interruptor automático del freno de aire.","Intentar utilizar el rastreo en respaldo neumático. Reemplazar el BPCP."]},
+  {cod:"F-018",src:"FRENO",sev:"R",desc:"MVEM desenergizado cerrado — retroalimentación indica que está desenergizado",cond:"Puede funcionar hasta mantenimiento.",sol:["Reemplazar el BPCP en el próximo centro de mantenimiento."]},
+  {cod:"F-025",src:"FRENO",sev:"R",desc:"MV13S energizado abierto",cond:"Verificar si locomotora está liberada antes de apagar el interruptor.",sol:["Si la locomotora está liberada: apagar el interruptor automático del freno de aire y usar rastreo en respaldo neumático.","Reemplazar el 13CP en próximo mantenimiento."]},
+  {cod:"F-026",src:"FRENO",sev:"A",desc:"MV13S desenergizado cerrado",cond:"Puede usarse en modo CONDUCCIÓN o RASTREO.",sol:["Puede operarse en modo CONDUCCIÓN o RASTREO hasta mantenimiento.","Funciones de liberación de emergencia y respaldo no disponibles en modo CONDUCCIÓN.","Reemplazar el 13CP en próximo mantenimiento."]},
+  {cod:"F-027",src:"FRENO",sev:"A",desc:"MV13E energizado cerrado",cond:"Usar en rastreo hasta el próximo mantenimiento.",sol:["Utilizar en rastreo hasta el próximo mantenimiento. Reemplazar el 13CP."]},
+  {cod:"F-028",src:"FRENO",sev:"A",desc:"MV13E desenergizado cerrado",cond:"Puede usarse en modo de respaldo.",sol:["Puede utilizarse como locomotora de conducción en modo de respaldo.","Reemplazar el 13CP en próximo mantenimiento."]},
+  {cod:"F-031",src:"FRENO",sev:"R",desc:"Falla 13CN — pérdida de comunicación con nodo 13CP (10 segundos)",cond:"Puede usarse en modo respaldo.",sol:["Verificar que la locomotora esté liberada.","Asegurarse de que el cable LON en los EBV, EPCU y 13CP estén correctamente ubicados.","Activar la energía en el interruptor automático del freno de aire.","Si luz roja permanece: reemplazar la 13CP."]},
+  {cod:"F-036",src:"FRENO",sev:"A",desc:"Falla en la 16CP del AW4 — presión 16 fuera de ±35 kPa en 10 segundos",cond:"Puede usarse en modo respaldo.",sol:["Realizar la autoevaluación 16.","Si aprobada: el interruptor automático despeja el modo de respaldo.","Controlar pérdidas en el colector, depósitos y mangueras.","Si persiste: reemplazar la 16CP."]},
+  {cod:"F-049",src:"FRENO",sev:"A",desc:"Falla BCT — transductor de cilindro de freno fuera de rango",cond:"Recomendado usar en rastreo.",sol:["Recomendado usar en rastreo hasta mantenimiento. Sin calibre BC.","Reemplazar el 16CP en próximo mantenimiento."]},
+  {cod:"F-052",src:"FRENO",sev:"A",desc:"Falla 16CN — pérdida de comunicación con nodo 16CP (4 segundos)",cond:"Puede usarse en respaldo a discreción del operador.",sol:["Asegurarse de que el cable LON en los EPCU y 16CP estén ubicados correctamente.","Activar la energía en el interruptor automático de freno del aire.","Si luz roja permanece: reemplazar la 16CP."]},
+  {cod:"F-055",src:"FRENO",sev:"A",desc:"Falla en la 20CP del AW4 — presión fuera de ±35 kPa en 10 segundos",cond:"Puede usarse en modo respaldo.",sol:["Realizar la autoevaluación 20.","Si aprobada: el interruptor automático despeja el modo de respaldo.","Si no: fijar en rastreo. Controlar pérdidas. Reemplazar la 20CP."]},
+  {cod:"F-056",src:"FRENO",sev:"A",desc:"Falla 20T — transductor de tubería 20 fuera de rango",cond:"Puede usarse en modo CONDUCCIÓN o RASTREO.",sol:["Puede usarse en modo CONDUCCIÓN o RASTREO. Ligera reducción de BC independiente.","Reemplazar el 20CP en próximo mantenimiento."]},
+  {cod:"F-062",src:"FRENO",sev:"A",desc:"Falla 20CN — pérdida de comunicación con nodo 20CP (4 segundos)",cond:"Puede usarse en modo respaldo.",sol:["Asegurarse de que el cable LON en las 13CP esté ubicado correctamente.","Activar la energía en el interruptor automático del freno de aire.","Si la falla persiste: apagar el interruptor automático y usar rastreo en respaldo neumático."]},
+  {cod:"F-075",src:"FRENO",sev:"A",desc:"Palanca automática abierta — EBV potenciómetro bajo mínimo",cond:"Requiere rastreo.",sol:["Configurar en rastreo. Reemplazar el EBV en próximo mantenimiento."]},
+  {cod:"F-076",src:"FRENO",sev:"A",desc:"Palanca independiente abierta — EBV potenciómetro bajo mínimo",cond:"Requiere rastreo.",sol:["Configurar en rastreo. Reemplazar el EBV en próximo mantenimiento."]},
+  {cod:"F-077",src:"FRENO",sev:"A",desc:"Interruptor de límite abierto — palanca automática o independiente con falla de límite",cond:"Puede generar falla de rastreo.",sol:["Quitar la palanca y volver a colocarla en la posición donde ocurre la falla.","Reemplazar la EBV si la falla persiste o se repite."]},
+];
+TF.push(...TF_CCBII,...TF_FRENO);
+
+// ═══════════════════════════════════════════════════════════
+//  STATE & ENGINE
+// ═══════════════════════════════════════════════════════════
+let ST={tab:"diag",view:"home",sys:null,falla:null,pasos:[],paso:0,resp:[],rid:null};
+
+function switchTab(t){
+  ST.tab=t;
+  document.getElementById("tab-diag").classList.toggle("on",t==="diag");
+  document.getElementById("tab-cod").classList.toggle("on",t==="cod");
+  document.getElementById("sidebar").style.display=t==="diag"?"block":"none";
+  if(t==="cod") renderCod();
+  else render();
+}
+function goBack(){
+  if(ST.view==="resultado"||ST.view==="diagnostico") goSint();
+  else goHome();
+}
+function goHome(){ST={tab:"diag",view:"home",sys:null,falla:null,pasos:[],paso:0,resp:[],rid:null};render();}
+function goSint(){ST.view="sintomas";ST.falla=null;ST.rid=null;ST.resp=[];render();}
+function selSys(s){ST.sys=s;ST.view="sintomas";ST.falla=null;ST.rid=null;ST.resp=[];render();}
+
+function render(){
+  const m=document.getElementById("main");
+  document.getElementById("btn-back").classList.toggle("vis",ST.view!=="home");
+  Object.keys(SISTEMAS).forEach(s=>{
+    const b=document.getElementById("sb-"+s);
+    if(b) b.classList.toggle("on",ST.sys===s);
+  });
+  document.getElementById("sb-status").textContent=
+    ST.sys?`Sistema: ${SISTEMAS[ST.sys].nm}.${ST.falla?" Diagnóstico: "+ST.falla.sint:""}`:"Seleccione un sistema.";
+  if(ST.view==="home") m.innerHTML=rHome();
+  else if(ST.view==="sintomas") m.innerHTML=rSint();
+  else if(ST.view==="diagnostico") m.innerHTML=rDiag();
+  else if(ST.view==="resultado") m.innerHTML=rRes();
+}
+
+function rHome(){
+  const cnt={};FALLAS.forEach(f=>{cnt[f.sis]=(cnt[f.sis]||0)+1;});
+  return `<div style="text-align:center;padding:40px 0 28px">
+    <h1 style="font-size:26px;font-weight:700;color:var(--acc-t);margin-bottom:8px">Sistema de Diagnóstico Guiado</h1>
+    <p style="font-size:14px;color:var(--tm);max-width:480px;margin:0 auto 28px;line-height:1.7">Seleccione el sistema con la falla. La app lo guía mediante preguntas hasta identificar la falla y el procedimiento de reparación.</p>
+  </div>
+  <div class="card">
+    <div class="card-h">¿Cuál sistema presenta la falla?</div>
+    <div class="sys-grid">${Object.entries(SISTEMAS).map(([k,v])=>`
+      <div class="sys-card" onclick="selSys('${k}')">
+        <div class="ic">${v.ic}</div>
+        <div class="nm">${v.nm}</div>
+        <div class="ct">${cnt[k]||0} síntomas disponibles</div>
+      </div>`).join("")}
+    </div>
+  </div>
+  <div class="warn-box">⚠ Completar el procedimiento de alistamiento (IPT-CRRC-G-AL-01) y disponer del EPP correspondiente antes de iniciar cualquier intervención.</div>`;
+}
+
+function rSint(){
+  const sys=SISTEMAS[ST.sys];
+  const fallas=FALLAS.filter(f=>f.sis===ST.sys);
+  return `<div class="bc"><a onclick="goHome()">Inicio</a><span>›</span><span>${sys.ic} ${sys.nm}</span></div>
+  <div class="card">
+    <div class="card-h">Seleccione el síntoma que mejor describe la falla <small>(${fallas.length} síntomas)</small></div>
+    <div class="sym-grid">${fallas.map(f=>`
+      <button class="sym-btn" onclick="startDiag('${f.id}')">
+        <div class="sym-dot"></div>
+        <div><div style="font-weight:600;margin-bottom:3px">${f.sint}</div>
+        <div style="font-size:11px;color:var(--tm)">${f.desc.substring(0,80)}…</div></div>
+      </button>`).join("")}
+    </div>
+  </div>`;
+}
+
+function startDiag(id){
+  const f=FALLAS.find(x=>x.id===id);
+  const ps=DIAG[id];
+  if(!ps||!ps.length){alert("Árbol de diagnóstico no disponible para este síntoma.");return;}
+  ST.falla=f;ST.pasos=ps;ST.paso=0;ST.resp=[];ST.rid=null;ST.view="diagnostico";
+  render();
+}
+
+function rDiag(){
+  const sys=SISTEMAS[ST.sys],pa=ST.pasos[ST.paso],pct=Math.round(ST.paso/(ST.pasos.length+1)*100);
+  let html=`<div class="bc"><a onclick="goHome()">Inicio</a><span>›</span><a onclick="goSint()">${sys.ic} ${sys.nm}</a><span>›</span><span>${ST.falla.sint}</span></div>
+  <div class="pbar"><div class="pfill" style="width:${pct}%"></div></div>`;
+  // Respuestas anteriores
+  ST.resp.forEach((r,i)=>{
+    const p=ST.pasos[i]||{};
+    const cls=r.t==="si"?"ans-y":r.t==="no"?"ans-n":"ans-o";
+    html+=`<div class="ans-row"><div style="font-size:11px;font-weight:700;color:var(--td);min-width:52px">Paso ${i+1}</div><div style="flex:1">${p.q||"Pregunta"}</div><div class="ans-v ${cls}">${r.lbl}</div></div>`;
+  });
+  // Paso actual
+  html+=`<div class="diag-step">
+    <div class="step-head"><div class="step-n">${pa.p}</div><div class="step-lbl">Pregunta de diagnóstico</div></div>
+    <div class="step-q">${pa.q}</div>
+    <div class="step-acts">`;
+  if(pa.t==="yn"){
+    html+=`<button class="btn-y" onclick="ans('si','SÍ','${pa.si}')">✓ Sí</button><button class="btn-n" onclick="ans('no','NO','${pa.no}')">✗ No</button>`;
+  } else {
+    pa.opts.forEach((o,i)=>{
+      html+=`<button class="btn-o" onclick="ansOpt(${i})">${o}</button>`;
+    });
+  }
+  html+=`</div></div>`;
+  return html;
+}
+
+function ans(t,lbl,sig){
+  ST.resp.push({t,lbl});
+  nextStep(sig);
+}
+function ansOpt(i){
+  const pa=ST.pasos[ST.paso];
+  ST.resp.push({t:"opt",lbl:pa.opts[i]});
+  nextStep(pa.sig[i]);
+}
+function nextStep(sig){
+  // Normalizar: quitar el prefijo "R:" si existe
+  const key = sig.startsWith("R:") ? sig.slice(2) : sig;
+  if(SOL[key]){ST.rid=key;ST.view="resultado";render();return;}
+  const idx=ST.pasos.findIndex(p=>p.id===key);
+  if(idx>=0){ST.paso=idx;render();}
+  else{ST.rid=key;ST.view="resultado";render();}
+}
+
+function rRes(){
+  const sys=SISTEMAS[ST.sys],sol=SOL[ST.rid];
+  if(!sol) return `<div class="card" style="color:var(--err-t)">Error: resultado no encontrado (${ST.rid}). Contacte al soporte técnico.</div>`;
+  let html=`<div class="bc"><a onclick="goHome()">Inicio</a><span>›</span><a onclick="goSint()">${sys.ic} ${sys.nm}</a><span>›</span><span>Resultado</span></div>
+  <div class="res-main">
+    <div style="font-size:11px;color:var(--tm);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px">Diagnóstico completado</div>
+    <div class="res-title">${sol.fp}</div>
+    <div class="res-sub">${sol.desc}</div>
+    <div class="meta-row">
+      <div class="meta-chip">⏱ <strong>${sol.t}</strong></div>
+      <div class="meta-chip">${sys.ic} <strong>${sys.nm}</strong></div>
+      ${sol.lock?`<div class="meta-chip" style="border-color:var(--err);color:var(--err-t)">🔒 <strong>Bloqueo LOTO requerido</strong></div>`:""}
+    </div>
+  </div>`;
+  // Seguridad
+  if(sol.rsk&&sol.rsk.length){
+    html+=`<div class="card" style="background:var(--err-d);border-color:var(--err)">
+      <div class="sec-lbl" style="color:var(--err-t)">⚠ Seguridad — leer ANTES de intervenir</div>
+      ${sol.lock?`<div class="loto">🔒 BLOQUEO DE ENERGÍA CERO (LOTO) OBLIGATORIO</div>`:``}
+      ${sol.rsk.map(r=>`<div class="risk-item"><div class="risk-ic">▶</div><div class="risk-tx">${r}</div></div>`).join("")}
+    </div>`;
+  }
+  // Procedimiento
+  html+=`<div class="card">
+    <div class="sec-lbl">📋 Procedimiento de reparación</div>
+    <div class="steps-list">${sol.paso.map((p,i)=>`
+      <div class="st-item"><div class="st-n">${i+1}</div><div>${p}</div></div>`).join("")}
+    </div>
+  </div>`;
+  // Herramientas
+  html+=`<div class="card">
+    <div class="sec-lbl">🔧 Herramientas y materiales</div>
+    <div class="tag-list">${sol.her.map(h=>`<div class="tag">${h}</div>`).join("")}</div>
+  </div>`;
+  // Árbol recorrido
+  html+=`<div class="card" style="background:var(--s2)">
+    <div class="sec-lbl">📊 Árbol de diagnóstico recorrido</div>
+    ${ST.resp.map((r,i)=>{const p=ST.pasos[i]||{};const c=r.t==="si"?"var(--ok-t)":r.t==="no"?"var(--err-t)":"var(--inf-t)";
+    return `<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:5px">
+      <div style="width:20px;height:20px;border-radius:50%;background:var(--s3);border:1px solid var(--bd2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--tm);flex-shrink:0">${i+1}</div>
+      <div style="flex:1;color:var(--tm)">${p.q||"Paso"}</div>
+      <div style="font-weight:700;color:${c}">${r.lbl}</div></div>`;}).join("")}
+  </div>`;
+  // Botones
+  html+=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+    <button class="btn-y" onclick="startDiag('${ST.falla?ST.falla.id:""}')">↺ Repetir diagnóstico</button>
+    <button class="btn-o" onclick="goSint()">← Otro síntoma</button>
+    <button class="btn-o" onclick="goHome()">⌂ Inicio</button>
+  </div>`;
+  return html;
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TABLA DE FALLAS
+// ═══════════════════════════════════════════════════════════
+let codFilt={src:"",sev:"",q:""},codPag=1,codPPag=20,expandedRows=new Set();
+
+function renderCod(){
+  const m=document.getElementById("main");
+  const filtered=TF.filter(f=>{
+    const q=codFilt.q.toLowerCase();
+    return(!codFilt.src||f.src===codFilt.src)
+      &&(!codFilt.sev||f.sev===codFilt.sev)
+      &&(!q||f.cod.toLowerCase().includes(q)||f.desc.toLowerCase().includes(q)||f.sol.join(" ").toLowerCase().includes(q));
+  });
+  const total=filtered.length,maxPag=Math.max(1,Math.ceil(total/codPPag));
+  if(codPag>maxPag) codPag=maxPag;
+  const slice=filtered.slice((codPag-1)*codPPag,codPag*codPPag);
+  const srcOpts=["","LSC32","MTU","CCBII","FRENO"];
+  const srcLabels={"":"Todas las fuentes","LSC32":"LSC32","MTU":"MTU","CCBII":"CCBII Autoprueba","FRENO":"Pantalla de Freno"};
+  const counts={};TF.forEach(f=>{counts[f.src]=(counts[f.src]||0)+1;});
+  const tot={R:TF.filter(f=>f.sev==="R").length,A:TF.filter(f=>f.sev==="A").length};
+
+  m.innerHTML=`
+  <div class="stats-row">
+    <div class="stat-c"><div class="stat-n">${TF.length}</div><div class="stat-l">Total fallas</div></div>
+    <div class="stat-c"><div class="stat-n" style="color:var(--err-t)">${tot.R}</div><div class="stat-l">Críticas (Rojo)</div></div>
+    <div class="stat-c"><div class="stat-n" style="color:var(--warn-t)">${tot.A}</div><div class="stat-l">Advertencia (Amarillo)</div></div>
+    <div class="stat-c"><div class="stat-n">${counts.LSC32||0}</div><div class="stat-l">Códigos LSC32</div></div>
+    <div class="stat-c"><div class="stat-n">${counts.MTU||0}</div><div class="stat-l">Códigos MTU</div></div>
+    <div class="stat-c"><div class="stat-n">${(counts.CCBII||0)+(counts.FRENO||0)}</div><div class="stat-l">Códigos Freno</div></div>
+  </div>
+  <div class="warn-box">💡 Ingrese el código de falla de la pantalla IDU o de la pantalla de freno para encontrar la solución directamente.</div>
+  <div class="search-wrap">
+    <input class="search-inp" id="cod-search" placeholder="Buscar por código (ej: 035, [067], 1207, F-016) o descripción..." value="${codFilt.q}" oninput="codSearch(this.value)">
+    <div class="search-ico">🔍</div>
+  </div>
+  <div class="filter-row">
+    ${srcOpts.map(s=>`<div class="filt-btn${codFilt.src===s?" on":""}" onclick="codFiltSrc('${s}')">${srcLabels[s]||s} ${s&&counts[s]?`(${counts[s]})`:""}</div>`).join("")}
+    <div style="margin-left:auto;display:flex;gap:6px">
+      <div class="filt-btn${codFilt.sev===""?" on":""}" onclick="codFiltSev('')">Todas</div>
+      <div class="filt-btn${codFilt.sev==="R"?" on":""}" onclick="codFiltSev('R')">🔴 Críticas</div>
+      <div class="filt-btn${codFilt.sev==="A"?" on":""}" onclick="codFiltSev('A')">🟡 Advertencia</div>
+    </div>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <table class="ftable">
+      <thead><tr>
+        <th>Código</th><th>Descripción</th><th>Fuente</th><th>Severidad</th><th>Estado / Acción inmediata</th><th></th>
+      </tr></thead>
+      <tbody id="tf-body">
+        ${slice.map(f=>{
+          const rid="row-"+f.cod.replace(/[\[\]]/g,"");
+          const open=expandedRows.has(f.cod);
+          const sevBadge=f.sev==="R"?`<span class="fsev-r">🔴 CRÍTICA</span>`:`<span class="fsev-a">🟡 ATENCIÓN</span>`;
+          const srcBadge={LSC32:`<span class="fsrc fsrc-lsc">LSC32</span>`,MTU:`<span class="fsrc fsrc-mtu">MTU</span>`,CCBII:`<span class="fsrc fsrc-ccb">CCBII</span>`,FRENO:`<span class="fsrc fsrc-frn">FRENO</span>`}[f.src]||f.src;
+          return `<tr id="${rid}" style="cursor:pointer" onclick="toggleRow('${f.cod}')">
+            <td><span class="fcode">${f.cod}</span></td>
+            <td style="font-weight:500;max-width:260px">${f.desc}</td>
+            <td>${srcBadge}</td>
+            <td>${sevBadge}</td>
+            <td style="font-size:12px;color:var(--tm);max-width:200px">${f.cond}</td>
+            <td><button class="expand-btn${open?" open":""}" onclick="event.stopPropagation();toggleRow('${f.cod}')">${open?"▲ Cerrar":"▼ Solución"}</button></td>
+          </tr>
+          <tr class="fexp-tr${open?" open":""}">
+            <td colspan="6" class="fexp-td">
+              <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--tm);margin-bottom:8px">📋 Procedimiento de solución</div>
+              ${f.sol.map((s,i)=>`<div class="sol-step"><div class="sol-n">${i+1}</div><div>${s}</div></div>`).join("")}
+            </td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+    ${total===0?`<div class="no-res">No se encontraron fallas para los filtros seleccionados.</div>`:""}
+  </div>
+  <div class="pag-row">
+    <button class="pag-btn" onclick="codGoPage(${codPag-1})" ${codPag<=1?"disabled":""}>← Anterior</button>
+    <div class="pag-info">Página ${codPag} de ${maxPag} (${total} fallas)</div>
+    <button class="pag-btn" onclick="codGoPage(${codPag+1})" ${codPag>=maxPag?"disabled":""}>Siguiente →</button>
+  </div>`;
+}
+
+function toggleRow(cod){
+  if(expandedRows.has(cod)) expandedRows.delete(cod);
+  else expandedRows.add(cod);
+  renderCod();
+}
+function codSearch(v){codFilt.q=v;codPag=1;expandedRows.clear();renderCod();}
+function codFiltSrc(s){codFilt.src=s;codPag=1;expandedRows.clear();renderCod();}
+function codFiltSev(s){codFilt.sev=s;codPag=1;expandedRows.clear();renderCod();}
+function codGoPage(p){codPag=p;window.scrollTo(0,0);renderCod();}
+
+// INIT
+render();
+</script>
+</body>
+</html>
